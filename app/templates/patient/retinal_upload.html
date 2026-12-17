@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Retinal DR Screening Upload") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="dc-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 fw-bold mb-0">{{ _("Upload Retinal Fundus Image") }}</h1>
+        <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+          {{ _("Back to Dashboard") }}
+        </a>
+      </div>
+
+      <div class="alert alert-info small">
+        <i class="bi bi-shield-lock-fill me-1" aria-hidden="true"></i>
+        {{ _("Uploaded images have EXIF metadata stripped automatically and are stored in private storage outside public web directories. Fundus screening checks DR grade only and does not assess Diabetic Macular Edema (DME).") }}
+      </div>
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.image.label(class="form-label fw-semibold") }}
+          {{ form.image(class="form-control", accept=".jpg,.jpeg,.png,.bmp,.webp", required=True) }}
+          {% for error in form.image.errors %}
+            <div class="text-danger small mt-1">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            {{ form.eye_side.label(class="form-label fw-semibold") }}
+            {{ form.eye_side(class="form-select", required=True) }}
+          </div>
+          <div class="col-md-6">
+            {{ form.captured_on.label(class="form-label fw-semibold") }}
+            {{ form.captured_on(class="form-control", type="date") }}
+          </div>
+        </div>
+
+        <div class="d-grid">
+          {{ form.submit(class="btn btn-dc-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

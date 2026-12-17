@@ -1,8 +1,9 @@
-"""Forms for patient consent management."""
+"""Forms for patient consent management and retinal screening uploads."""
 
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
-from wtforms import SelectField, StringField, SubmitField
+from flask_wtf.file import FileAllowed, FileField, FileRequired
+from wtforms import DateField, SelectField, StringField, SubmitField
 from wtforms.validators import DataRequired, Length, Optional
 
 from app.models.consent import CONSENT_SCOPES
@@ -30,3 +31,29 @@ class GrantConsentForm(FlaskForm):
     )
     notes = StringField(_l("Optional note"), validators=[Optional(), Length(max=255)])
     submit = SubmitField(_l("Grant Consent"))
+
+
+class RetinalUploadForm(FlaskForm):
+    """Form for uploading a retinal fundus image with eye side and capture date."""
+
+    image = FileField(
+        _l("Retinal Fundus Image (JPG, PNG, BMP, WEBP; max 10 MB)"),
+        validators=[
+            FileRequired(message=_l("Please choose a retinal image file.")),
+            FileAllowed(
+                ["jpg", "jpeg", "png", "bmp", "webp"],
+                message=_l("Only JPG, PNG, BMP, or WEBP images are allowed."),
+            ),
+        ],
+    )
+    eye_side = SelectField(
+        _l("Eye Side"),
+        choices=[("left", _l("Left Eye (OS)")), ("right", _l("Right Eye (OD)"))],
+        validators=[DataRequired()],
+    )
+    captured_on = DateField(
+        _l("Capture Date (optional)"),
+        format="%Y-%m-%d",
+        validators=[Optional()],
+    )
+    submit = SubmitField(_l("Run Retinal Screening"))

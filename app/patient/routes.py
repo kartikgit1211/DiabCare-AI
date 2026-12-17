@@ -1,15 +1,21 @@
-"""Patient dashboard and consent management routes."""
+"""Patient dashboard, consent management, and retinal screening routes."""
 
-from flask import flash, redirect, render_template, url_for
+import json
+
+from flask import abort, current_app, flash, redirect, render_template, send_file, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
 
 from app.models.consent import PatientConsent
+from app.models.retinal import RetinalImage
 from app.models.user import DoctorProfile, User
 from app.patient import patient_bp
-from app.patient.forms import GrantConsentForm
+from app.patient.forms import GrantConsentForm, RetinalUploadForm
 from app.services.consent import grant_consent, revoke_consent
 from app.services.decorators import role_required
+from app.services.retinal import process_retinal_upload
+from app.services.storage import resolve_private_path
+from ml.retinal.predict import load_metrics_summary
 
 
 @patient_bp.route("/dashboard")
@@ -21,10 +27,17 @@ def dashboard():
         .all()
     )
     active_count = sum(1 for c in consents if c.is_currently_active)
+    recent_retinal = (
+        RetinalImage.query.filter_by(patient_id=current_user.id)
+        .order_by(RetinalImage.created_at.desc())
+        .limit(5)
+        .all()
+    )
     return render_template(
         "patient/dashboard.html",
         profile=current_user.patient_profile,
         active_consent_count=active_count,
+        recent_retinal=recent_retinal,
     )
 
 
@@ -93,3 +106,74 @@ def revoke(consent_id: int):
     else:
         flash(_("Consent revoked immediately."), "info")
     return redirect(url_for("patient.consents"))
+
+
+@patient_bp.route("/retinal/upload", methods=["GET", "POST"])
+@role_required("patient")
+def retinal_upload():
+    form = RetinalUploadForm()
+    if form.validate_on_submit():
+        try:
+            image_record = process_retinal_upload(
+                patient_id=current_user.id,
+                file_storage=form.image.data,
+                eye_side=form.eye_side.data,
+                captured_on=form.captured_on.data,
+                max_bytes=int(current_app.config.get("RETINAL_MAX_BYTES", 10 * 1024 * 1024)),
+            )
+            flash(_("Retinal image processed."), "success")
+            return redirect(url_for("patient.retinal_result", image_id=image_record.id))
+        except ValueError as exc:
+            flash(str(exc), "danger")
+
+    return render_template("patient/retinal_upload.html", form=form)
+
+
+def _build_retinal_view_context(image_record: RetinalImage) -> dict:
+    pred = image_record.prediction
+    probabilities = (
+        json.loads(pred.probabilities_json) if pred and pred.probabilities_json else None
+    )
+    quality_reasons = (
+        json.loads(image_record.quality_reasons_json)
+        if image_record.quality_reasons_json
+        else []
+    )
+    metrics_summary = load_metrics_summary()
+    return {
+        "image": image_record,
+        "prediction": pred,
+        "probabilities": probabilities,
+        "quality_reasons": quality_reasons,
+        "metrics_summary": metrics_summary,
+    }
+
+
+@patient_bp.route("/retinal/<int:image_id>")
+@role_required("patient")
+def retinal_result(image_id: int):
+    image_record = RetinalImage.query.filter_by(id=image_id, patient_id=current_user.id).first()
+    if image_record is None:
+        abort(404)
+    ctx = _build_retinal_view_context(image_record)
+    return render_template("patient/retinal_result.html", **ctx)
+
+
+@patient_bp.route("/retinal/<int:image_id>/image")
+@role_required("patient")
+def retinal_image_file(image_id: int):
+    image_record = RetinalImage.query.filter_by(id=image_id, patient_id=current_user.id).first()
+    if image_record is None:
+        abort(404)
+    path = resolve_private_path(image_record.storage_path)
+    return send_file(path, mimetype="image/png")
+
+
+@patient_bp.route("/retinal/<int:image_id>/gradcam")
+@role_required("patient")
+def retinal_gradcam_file(image_id: int):
+    image_record = RetinalImage.query.filter_by(id=image_id, patient_id=current_user.id).first()
+    if image_record is None or image_record.prediction is None or not image_record.prediction.gradcam_path:
+        abort(404)
+    path = resolve_private_path(image_record.prediction.gradcam_path)
+    return send_file(path, mimetype="image/png")

@@ -33,4 +33,53 @@
     </dd>
   </dl>
 </div>
+
+<div class="dc-card mt-4">
+  <h2 class="h5 fw-bold mb-3">{{ _("Consented Retinal Screening Records") }}</h2>
+  {% if not can_view_retinal %}
+    <p class="text-muted small mb-0">{{ _("Current consent scope does not include retinal records.") }}</p>
+  {% elif retinal_images %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Date") }}</th>
+            <th>{{ _("Eye") }}</th>
+            <th>{{ _("Outcome") }}</th>
+            <th>{{ _("Quality") }}</th>
+            <th>{{ _("Images") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for img in retinal_images %}
+            <tr>
+              <td>{{ img.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td>{{ img.eye_side | upper }}</td>
+              <td>
+                {% if img.prediction and img.prediction.outcome == 'graded' %}
+                  Grade {{ img.prediction.predicted_grade }} ({{ img.prediction.grade_name }})
+                {% elif img.prediction %}
+                  {{ img.prediction.outcome }}
+                {% endif %}
+              </td>
+              <td>{{ "%.2f" | format(img.quality_score) }}</td>
+              <td>
+                <a href="{{ url_for('doctor.view_patient_retinal_image', patient_id=patient.id, image_id=img.id) }}" target="_blank">
+                  {{ _("Fundus") }}
+                </a>
+                {% if img.prediction and img.prediction.gradcam_path %}
+                  | <a href="{{ url_for('doctor.view_patient_retinal_gradcam', patient_id=patient.id, image_id=img.id) }}" target="_blank">
+                    {{ _("Grad-CAM") }}
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No retinal scans uploaded by this patient yet.") }}</p>
+  {% endif %}
+</div>
 {% endblock %}

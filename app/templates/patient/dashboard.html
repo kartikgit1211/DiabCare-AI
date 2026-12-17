@@ -7,12 +7,17 @@
     <h1 class="h3 fw-bold mb-1">{{ _("Patient Dashboard") }}</h1>
     <p class="text-muted mb-0">{{ _("Welcome, %(name)s", name=current_user.full_name) }}</p>
   </div>
-  <a href="{{ url_for('patient.consents') }}" class="btn btn-dc-primary">
-    <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ _("Manage Doctor Consents") }}
-  </a>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('patient.retinal_upload') }}" class="btn btn-dc-primary">
+      <i class="bi bi-eye me-1" aria-hidden="true"></i>{{ _("New Retinal Screening") }}
+    </a>
+    <a href="{{ url_for('patient.consents') }}" class="btn btn-dc-outline">
+      <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ _("Manage Doctor Consents") }}
+    </a>
+  </div>
 </div>
 
-<div class="row g-3">
+<div class="row g-3 mb-4">
   <div class="col-md-6">
     <div class="dc-card h-100">
       <h2 class="h5 fw-bold mb-3">{{ _("Your Profile Summary") }}</h2>
@@ -60,5 +65,57 @@
       </a>
     </div>
   </div>
+</div>
+
+<div class="dc-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">{{ _("Recent Retinal Screenings") }}</h2>
+    <a href="{{ url_for('patient.retinal_upload') }}" class="btn btn-sm btn-dc-primary">{{ _("Upload Scan") }}</a>
+  </div>
+  {% if recent_retinal %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Date") }}</th>
+            <th>{{ _("Eye") }}</th>
+            <th>{{ _("Outcome") }}</th>
+            <th>{{ _("Action") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for img in recent_retinal %}
+            <tr>
+              <td>{{ img.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+              <td>{{ img.eye_side | upper }}</td>
+              <td>
+                {% if img.prediction and img.prediction.outcome == 'graded' %}
+                  <span class="dc-status-chip dc-status-info">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    {{ _("Grade %(g)s", g=img.prediction.predicted_grade) }} ({{ img.prediction.grade_name }})
+                  </span>
+                {% elif img.prediction and img.prediction.outcome == 'abstained' %}
+                  <span class="dc-status-chip dc-status-warn">
+                    <i class="bi bi-question-circle" aria-hidden="true"></i> {{ _("Abstained / Retake") }}
+                  </span>
+                {% else %}
+                  <span class="dc-status-chip dc-status-warn">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ _("Model unavailable") }}
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('patient.retinal_result', image_id=img.id) }}" class="btn btn-sm btn-outline-secondary">
+                  {{ _("View Result") }}
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No retinal scans uploaded yet.") }}</p>
+  {% endif %}
 </div>
 {% endblock %}
