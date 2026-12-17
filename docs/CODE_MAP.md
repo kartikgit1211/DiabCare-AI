@@ -1,0 +1,25 @@
+# Code Map — Phase 1 Files
+
+- **`config.py`**: Defines `BaseConfig`, `DevelopmentConfig`, `TestingConfig`, and `ProductionConfig` with environment-driven database URIs, secure cookie settings, idle timeout, rate-limit storage, and Babel locale defaults.
+- **`run.py`**: Loads `.env` via `python-dotenv` and creates the WSGI/dev Flask app instance via `create_app()`.
+- **`pyproject.toml`**: Configures `pytest` (`pythonpath = ["."]`, `testpaths = ["tests"]`) and `ruff` linting/formatting rules targeting Python 3.11+.
+- **`requirements.txt`**: Lists the pinned-range Python dependencies used in Phase 1 (`Flask`, `SQLAlchemy`, `Flask-Migrate`, `Flask-Login`, `Flask-WTF`, `Flask-Limiter`, `Flask-Caching`, `Flask-Babel`, `psycopg[binary]`, `pytest`, `ruff`).
+- **`docker-compose.yml`**: Defines the PostgreSQL 15 + PostGIS (`postgis/postgis:15-3.4`) database service with healthcheck and persistent volume.
+- **`app/__init__.py`**: Implements `create_app()`, binds extensions, sets up `login_manager.user_loader`, enforces server-side idle session timeout, injects the academic disclaimer, and registers blueprints and error handlers.
+- **`app/extensions.py`**: Instantiates `db`, `migrate`, `login_manager`, `csrf`, `limiter`, `cache`, and `babel` without binding them to an app yet.
+- **`app/models/__init__.py`**: Re-exports `User`, `PatientProfile`, `DoctorProfile`, `PatientConsent`, and `AuditLog` for Alembic and application imports.
+- **`app/models/user.py`**: Defines `User` (`scrypt` password hashing, lockout helper, `is_approved_doctor`), `PatientProfile`, `DoctorProfile` (`pending`/`approved`/`rejected`), and UTC normalization helpers.
+- **`app/models/consent.py`**: Defines `PatientConsent` with scope, status, `granted_at`, `expires_at`, `revoked_at`, composite lookup index, and `is_currently_active`.
+- **`app/models/audit.py`**: Defines the `AuditLog` table for immutable traceability of auth, consent, approval, and record-access events.
+- **`app/services/audit.py`**: Provides `log_event()` to persist audit records with automatic actor/IP capture and sensitive-key redaction.
+- **`app/services/consent.py`**: Provides `has_active_consent()`, `get_consented_patients_for_doctor()`, `grant_consent()`, and `revoke_consent()`.
+- **`app/services/decorators.py`**: Provides `role_required(*allowed_roles)` (including approved-doctor check) and `consent_required()` decorators with `403` denial and audit logging.
+- **`app/auth/__init__.py` & `forms.py` & `routes.py`**: Implements `/auth/login` (throttled + lockout), `/auth/register/patient`, `/auth/register/doctor` (pending approval), `/auth/logout`, and `/auth/language/<lang>`.
+- **`app/patient/__init__.py` & `forms.py` & `routes.py`**: Implements `/patient/dashboard`, `/patient/consents` (grant new consent), and `/patient/consents/<id>/revoke`.
+- **`app/doctor/__init__.py` & `routes.py`**: Implements `/doctor/dashboard` (consented patients only) and `/doctor/patients/<patient_id>` protected by `@consent_required`.
+- **`app/admin/__init__.py` & `routes.py`**: Implements `/admin/dashboard` (non-PHI metrics + doctor approval/rejection + user activation toggle) and paginated `/admin/audit-logs`.
+- **`app/api/__init__.py` & `routes.py`**: Exposes `/api/health` returning JSON liveness status.
+- **`app/static/css/tokens.css` & `main.css`**: Defines CSS design-token variables (white/teal/light-blue/navy WCAG AA palette) and accessible component/status-chip styles.
+- **`app/templates/`**: Contains `base.html`, `landing.html`, `auth/*`, `patient/*`, `doctor/*`, `admin/*`, and `errors/*` (`403`, `404`, `429`, `500`), all using `Flask-Babel` `_()` strings.
+- **`migrations/`**: Alembic migration environment and `3b8af8bfdf1f_initial_phase_1_core_tables.py` creating all five Phase 1 tables.
+- **`tests/conftest.py` & `test_auth.py` & `test_rbac_consent.py` & `test_csrf.py`**: Automated pytest fixtures and test suites covering auth, lockout, throttling, idle timeout, RBAC, consent grant/revoke/expiry, audit logs, CSRF, and health endpoint.
