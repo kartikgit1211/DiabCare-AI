@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Five-Level Screening Priority") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Five-Level Screening Priority Scale") }}</h1>
+    <p class="text-muted small mb-0">
+      {{ _("Transparent rule-based follow-up priority combining verified blood values, retinal grade, and optional IDRS questionnaire.") }}
+    </p>
+  </div>
+  <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">{{ _("Dashboard") }}</a>
+</div>
+
+<div class="alert alert-info small mb-4">
+  <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>
+  <strong>{{ _("Important Framing:") }}</strong>
+  {{ framing_notice }}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="dc-card">
+      <h2 class="h5 fw-bold mb-3">{{ _("Run / Update Screening Assessment") }}</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-check mb-3 small">
+          <input type="checkbox" class="form-check-input" id="classic_symptoms" name="classic_symptoms" />
+          <label class="form-check-label" for="classic_symptoms">
+            {{ _("Classic hyperglycemia symptoms present (excessive thirst, frequent urination, unexplained weight loss)") }}
+          </label>
+        </div>
+
+        <h3 class="h6 fw-bold mb-2">{{ _("Optional Indian Diabetes Risk Score (IDRS — Mohan et al., 2005)") }}</h3>
+        <div class="row g-2 small mb-3">
+          <div class="col-6">
+            <label class="form-label" for="age_years">{{ _("Age (years)") }}</label>
+            <input type="number" min="10" max="110" class="form-control form-control-sm" id="age_years" name="age_years" />
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="sex">{{ _("Sex (for waist cutoff)") }}</label>
+            <select class="form-select form-select-sm" id="sex" name="sex">
+              <option value="">{{ _("-- Optional --") }}</option>
+              <option value="male">{{ _("Male") }}</option>
+              <option value="female">{{ _("Female") }}</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="waist_cm">{{ _("Waist circumference (cm)") }}</label>
+            <input type="number" step="0.5" min="40" max="200" class="form-control form-control-sm" id="waist_cm" name="waist_cm" />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="physical_activity">{{ _("Physical activity") }}</label>
+            <select class="form-select form-select-sm" id="physical_activity" name="physical_activity">
+              <option value="">{{ _("-- Optional --") }}</option>
+              <option value="regular_exercise_and_strenuous_work">{{ _("Regular exercise + strenuous manual work (0 pts)") }}</option>
+              <option value="regular_exercise_or_moderate_work">{{ _("Regular exercise OR moderate work (20 pts)") }}</option>
+              <option value="sedentary_no_exercise">{{ _("No exercise & sedentary work (30 pts)") }}</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="family_history">{{ _("Family history of diabetes") }}</label>
+            <select class="form-select form-select-sm" id="family_history" name="family_history">
+              <option value="">{{ _("-- Optional --") }}</option>
+              <option value="none">{{ _("Neither parent (0 pts)") }}</option>
+              <option value="one_parent">{{ _("One parent diabetic (10 pts)") }}</option>
+              <option value="both_parents">{{ _("Both parents diabetic (20 pts)") }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="d-grid">
+          <button type="submit" class="btn btn-dc-primary">
+            {{ _("Evaluate Screening Priority") }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="dc-card h-100">
+      <h2 class="h5 fw-bold mb-3">{{ _("Latest Assessment") }}</h2>
+      {% if latest %}
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+          {% if latest.stage == 0 %}
+            <span class="dc-status-chip dc-status-info">
+              <i class="bi bi-question-circle-fill" aria-hidden="true"></i> {{ latest.stage_title }}
+            </span>
+          {% elif latest.stage <= 2 %}
+            <span class="dc-status-chip dc-status-ok">
+              <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              {{ _("Level %(s)s", s=latest.stage) }} &mdash; {{ latest.stage_title }}
+            </span>
+          {% elif latest.stage == 3 %}
+            <span class="dc-status-chip dc-status-warn">
+              <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+              {{ _("Level %(s)s", s=latest.stage) }} &mdash; {{ latest.stage_title }}
+            </span>
+          {% else %}
+            <span class="dc-status-chip dc-status-alert">
+              <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+              {{ _("Level %(s)s", s=latest.stage) }} &mdash; {{ latest.stage_title }}
+            </span>
+          {% endif %}
+
+          {% if latest.provisional %}
+            <span class="dc-status-chip dc-status-warn">
+              <i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ _("Provisional (Missing Data)") }}
+            </span>
+          {% endif %}
+        </div>
+
+        <p class="small mb-2"><strong>{{ _("Why this level:") }}</strong> {{ latest.why_text }}</p>
+        <p class="small mb-3"><strong>{{ _("Suggested next step:") }}</strong> {{ latest.next_step }}</p>
+
+        <div class="row g-2 small mb-3">
+          <div class="col-md-6">
+            <div class="border rounded p-2 h-100">
+              <strong>{{ _("Inputs Used") }}</strong>
+              <ul class="mb-0 ps-3 mt-1">
+                {% for item in latest_inputs_used %}
+                  <li>{{ item }}</li>
+                {% else %}
+                  <li class="text-muted">{{ _("None") }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="border rounded p-2 h-100">
+              <strong>{{ _("Inputs Missing") }}</strong>
+              <ul class="mb-0 ps-3 mt-1">
+                {% for item in latest_missing %}
+                  <li>{{ item }}</li>
+                {% else %}
+                  <li class="text-muted">{{ _("None") }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert alert-light border small mb-2">
+          <strong>{{ _("Retinal DR Grade (shown separately):") }}</strong>
+          {% if latest.dr_grade_separate is not none %}
+            Grade {{ latest.dr_grade_separate }}
+          {% else %}
+            {{ _("Not available / abstained") }}
+          {% endif %}
+          {% if latest.idrs_score is not none %}
+            &bull; <strong>{{ _("IDRS Score:") }}</strong> {{ latest.idrs_score }}/100
+          {% endif %}
+          &bull; <strong>{{ _("Rules:") }}</strong> <code>{{ latest.rules_version }}</code>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">
+          {{ _("No assessment recorded yet. Click 'Evaluate Screening Priority' to generate one.") }}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if history %}
+  <div class="dc-card">
+    <h2 class="h6 fw-bold mb-3">{{ _("Assessment History (Immutable Snapshots)") }}</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Date") }}</th>
+            <th>{{ _("Level") }}</th>
+            <th>{{ _("Status") }}</th>
+            <th>{{ _("Rules Triggered") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+            <tr>
+              <td>{{ h.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+              <td>Level {{ h.stage }} &mdash; {{ h.stage_title }}</td>
+              <td>{{ h.status }}</td>
+              <td><code>{{ h.triggered_rules }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

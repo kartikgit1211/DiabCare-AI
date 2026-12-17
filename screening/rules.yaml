@@ -1,0 +1,73 @@
+# DiabCare AI — Five-Level Screening Priority Scale Rules
+# IMPORTANT: This is an application-specific screening-priority scale,
+# NOT an official medical staging system and NOT a diagnosis.
+rules_version: "1.0.0-draft"
+status: "draft"
+framing_notice: >
+  This five-level scale is an application-specific triage aid indicating
+  suggested follow-up urgency from available screening inputs. It is NOT
+  an official medical staging system, NOT disease severity, and NOT a diagnosis.
+
+rules:
+  - id: "R5_ADVANCED_DR"
+    stage: 5
+    title: "Advanced complication indicators"
+    status: "draft"
+    condition: "dr_grade >= 3"
+    explanation: "Retinal screening indicates Severe NPDR (Grade 3) or Proliferative DR (Grade 4)."
+    next_step: "Urgent ophthalmologist / retina specialist evaluation and physician review recommended."
+    source_citation: "ICO Guidelines for Diabetic Eye Care (2017) — UNVERIFIED, needs doctor review"
+
+  - id: "R5_MULTI_COMPLICATION"
+    stage: 5
+    title: "Advanced complication indicators"
+    status: "draft"
+    condition: "dr_grade >= 2 and (egfr < 30 or complication_count >= 2)"
+    explanation: "Referable retinal findings (Grade 2+) appear alongside severe kidney or multi-organ complication indicators."
+    next_step: "Prompt specialist (ophthalmology and nephrology/medicine) evaluation recommended."
+    source_citation: "ADA Standards of Care / KDIGO CKD / ICO Guidelines — UNVERIFIED, needs doctor review"
+
+  - id: "R4_RETINAL_WITHOUT_GLUCOSE"
+    stage: 4
+    title: "Possible complications"
+    status: "draft"
+    condition: "dr_grade in [1, 2] and not has_glycemic_data"
+    explanation: "Retinal screening indicates DR Grade 1 or 2 while glycemic/blood data is missing; eye-specialist review is needed regardless of blood values."
+    next_step: "Schedule an ophthalmologist review and upload/complete blood glucose & HbA1c screening."
+    source_citation: "ICO Guidelines for Diabetic Eye Care (2017) — UNVERIFIED, needs doctor review"
+
+  - id: "R4_DIABETES_WITH_COMPLICATION"
+    stage: 4
+    title: "Possible complications"
+    status: "draft"
+    condition: "(has_diabetes_indicator or known_diabetes) and (dr_grade in [1, 2] or egfr < 60 or albuminuria_flag)"
+    explanation: "Diabetes indicators or self-reported known diabetes are present together with retinal (Grade 1–2) or kidney (eGFR < 60 or albuminuria) indicators."
+    next_step: "Consult your physician and relevant specialist (ophthalmologist / nephrologist) promptly."
+    source_citation: "ADA Standards of Care & KDIGO (2024) — UNVERIFIED, needs doctor review"
+
+  - id: "R3_DIABETES_INDICATORS"
+    stage: 3
+    title: "Diabetes indicators"
+    status: "draft"
+    condition: "has_diabetes_indicator"
+    explanation: "At least one verified lab value is in the diabetes screening range (HbA1c >= 6.5%, fasting glucose >= 126 mg/dL, 2h OGTT >= 200 mg/dL, or random glucose >= 200 mg/dL with classic symptoms)."
+    next_step: "Confirmatory clinical testing and physician evaluation are recommended."
+    source_citation: "ADA Standards of Care in Diabetes (2024/2025) — UNVERIFIED, needs doctor review"
+
+  - id: "R2_INCREASED_RISK"
+    stage: 2
+    title: "Increased risk"
+    status: "draft"
+    condition: "(has_prediabetes_indicator or idrs_high_risk) and not has_diabetes_indicator"
+    explanation: "Prediabetes-range screening indicator(s) or a High-Risk IDRS score (>= 60) with no diabetes-range lab value."
+    next_step: "Discuss confirmatory blood testing (HbA1c / FPG) and preventive lifestyle measures with a physician."
+    source_citation: "ADA Standards of Care (2024/2025); Mohan et al. IDRS JAPI (2005) — UNVERIFIED, needs doctor review"
+
+  - id: "R1_LOW_CONCERN"
+    stage: 1
+    title: "Low screening concern"
+    status: "draft"
+    condition: "all_available_normal"
+    explanation: "Based ONLY on the data provided: available glucose values are in the normal range, no kidney flags were seen, and retinal screening is Grade 0 (or missing/abstained, making this result provisional)."
+    next_step: "Maintain periodic preventive checkups as advised by your doctor. Absence of abnormal screening results does not guarantee absence of disease."
+    source_citation: "ADA Standards of Care / ICO Guidelines — UNVERIFIED, needs doctor review"
