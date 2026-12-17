@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}{{ _("India Healthcare Facility Finder") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("India-Wide Healthcare Facility Finder") }}</h1>
+    <p class="text-muted small mb-0">
+      {{ _("Search eye hospitals, diabetes centres, clinics, PHCs/CHCs, and diagnostic labs by GPS, state/district, city, or PIN code. OpenStreetMap coverage in India is uneven.") }}
+    </p>
+  </div>
+  <a href="{{ url_for('gis.accessibility') }}" class="btn btn-sm btn-dc-outline">
+    <i class="bi bi-bar-chart-fill me-1" aria-hidden="true"></i>{{ _("District Accessibility Analytics") }}
+  </a>
+</div>
+
+<div class="row g-3">
+  <!-- Left Search & Filter Sidebar -->
+  <div class="col-lg-3">
+    <div class="dc-card small">
+      <h2 class="h6 fw-bold mb-3">{{ _("Search & Filters") }}</h2>
+
+      <div class="d-grid mb-3">
+        <button id="btn-gps" type="button" class="btn btn-sm btn-dc-primary">
+          <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>{{ _("Use my location") }}
+        </button>
+        <div id="gps-status" class="text-muted mt-1" aria-live="polite"></div>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label fw-semibold" for="sel-state">{{ _("State / Union Territory") }}</label>
+        <select id="sel-state" class="form-select form-select-sm">
+          <option value="">{{ _("-- Select State / UT --") }}</option>
+          {% for st in states %}
+            <option value="{{ st.name }}" data-lat="{{ st.lat }}" data-lon="{{ st.lon }}">
+              {{ st.name }} ({{ "UT" if st.area_type == "ut" else "State" }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label fw-semibold" for="sel-district">{{ _("District") }}</label>
+        <select id="sel-district" class="form-select form-select-sm" disabled>
+          <option value="">{{ _("-- Select District --") }}</option>
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label fw-semibold" for="inp-pincode">{{ _("PIN Code (Approximate)") }}</label>
+        <div class="input-group input-group-sm">
+          <input type="text" id="inp-pincode" class="form-control" maxlength="6" placeholder="e.g. 411001" />
+          <button id="btn-pin" type="button" class="btn btn-outline-secondary">{{ _("Go") }}</button>
+        </div>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label fw-semibold" for="inp-city">{{ _("City / Facility Search") }}</label>
+        <input type="text" id="inp-city" class="form-control form-control-sm" placeholder="e.g. Pune or Netralaya" />
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label fw-semibold" for="sel-category">{{ _("Category") }}</label>
+        <select id="sel-category" class="form-select form-select-sm">
+          <option value="all">{{ _("All Categories") }}</option>
+          {% for slug, label in categories %}
+            <option value="{{ slug }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label fw-semibold" for="sel-ownership">{{ _("Ownership") }}</label>
+        <select id="sel-ownership" class="form-select form-select-sm">
+          <option value="all">{{ _("All") }}</option>
+          <option value="government">{{ _("Government / Public") }}</option>
+          <option value="private">{{ _("Private") }}</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="sel-radius">{{ _("Radius") }}</label>
+        <select id="sel-radius" class="form-select form-select-sm">
+          <option value="5">5 km</option>
+          <option value="10">10 km</option>
+          <option value="25" selected>25 km</option>
+          <option value="50">50 km</option>
+          <option value="100">100 km</option>
+        </select>
+      </div>
+
+      <div class="d-grid gap-2">
+        <button id="btn-search" type="button" class="btn btn-sm btn-dc-outline">
+          {{ _("Search Nearby") }}
+        </button>
+        <button id="btn-recommend" type="button" class="btn btn-sm btn-outline-secondary">
+          {{ _("Recommend Best Match") }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Leaflet Map -->
+  <div class="col-lg-5">
+    <div class="dc-card p-2">
+      <div id="india-map" style="height: 520px; border-radius: 0.5rem;" aria-label="{{ _('Interactive healthcare facilities map') }}"></div>
+      <div id="route-summary" class="small text-muted mt-2 px-2"></div>
+      <div class="small text-muted mt-1 px-2">
+        &copy; OpenStreetMap contributors &bull; {{ _("No claims of live doctor availability, appointment slots, or bed counts.") }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Results Panel -->
+  <div class="col-lg-4">
+    <div class="dc-card" style="max-height: 590px; overflow-y: auto;">
+      <h2 class="h6 fw-bold mb-2">{{ _("Results") }} <span id="results-count" class="text-muted"></span></h2>
+      <div id="results-list" class="small">
+        <p class="text-muted mb-0">{{ _("Select a state, enter a PIN code, or click 'Use my location' to search nearby facilities.") }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+<script>
+  const map = L.map("india-map").setView([20.5937, 78.9629], 5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors",
+    maxZoom: 18
+  }).addTo(map);
+
+  let clusterGroup = L.markerClusterGroup();
+  map.addLayer(clusterGroup);
+  let userMarker = null;
+  let routeLayer = null;
+  let centerLat = 18.5204;
+  let centerLon = 73.8567;
+  let debounceTimer = null;
+
+  function setCenter(lat, lon, zoom = 11, label = "Selected location") {
+    centerLat = lat;
+    centerLon = lon;
+    if (userMarker) map.removeLayer(userMarker);
+    userMarker = L.circleMarker([lat, lon], { radius: 8, color: "#0369a1", fillOpacity: 0.9 }).addTo(map).bindPopup(label);
+    map.setView([lat, lon], zoom);
+  }
+
+  async function runNearbySearch(useRecommend = false) {
+    const radius = document.getElementById("sel-radius").value;
+    const cat = document.getElementById("sel-category").value;
+    const own = document.getElementById("sel-ownership").value;
+    const q = document.getElementById("inp-city").value.trim();
+
+    const url = useRecommend
+      ? `/api/gis/recommend?lat=${centerLat}&lon=${centerLon}&radius=${radius}`
+      : `/api/gis/nearby?lat=${centerLat}&lon=${centerLon}&radius=${radius}&category=${encodeURIComponent(cat)}&ownership=${encodeURIComponent(own)}&q=${encodeURIComponent(q)}`;
+
+    const res = await fetch(url);
+    const data = await res.json();
+    const items = useRecommend ? (data.recommendations || []) : (data.items || []);
+    renderResults(items, useRecommend);
+  }
+
+  function renderResults(items, isRec) {
+    clusterGroup.clearLayers();
+    const listEl = document.getElementById("results-list");
+    document.getElementById("results-count").textContent = `(${items.length})`;
+    if (!items.length) {
+      listEl.innerHTML = `<div class="alert alert-light border mb-0">No facilities found within this radius. OpenStreetMap coverage may be incomplete here.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(f => {
+      const m = L.marker([f.lat, f.lon]).bindPopup(`<strong>${f.name}</strong><br>${f.category.replace("_", " ")}<br>${f.distance_km ?? ""} km`);
+      clusterGroup.addLayer(m);
+      return `
+        <div class="border rounded p-2 mb-2">
+          <div class="fw-bold">${f.name}</div>
+          <div class="text-muted">${f.category.replace("_", " ")} &bull; ${f.ownership} &bull; ${f.distance_km} km (straight-line)</div>
+          ${f.address ? `<div>${f.address}</div>` : ""}
+          ${f.phone ? `<div>Tel: ${f.phone}</div>` : ""}
+          ${isRec && f.why_recommended ? `<div class="text-success mt-1"><strong>Why:</strong> ${f.why_recommended}</div>` : ""}
+          <div class="mt-1 d-flex gap-2 align-items-center flex-wrap">
+            <span class="badge bg-light text-dark border">${f.source} (${f.verification_status})</span>
+            ${f.is_synthetic ? `<span class="badge bg-warning text-dark">DEMO DATA</span>` : ""}
+            <button type="button" class="btn btn-link btn-sm p-0" onclick="drawRoute(${f.lat}, ${f.lon}, '${f.name.replace(/'/g, "")}')">Directions</button>
+            <a href="/gis/facilities/${f.id}" class="btn btn-link btn-sm p-0">Details</a>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function drawRoute(dLat, dLon, name) {
+    const res = await fetch(`/api/gis/route?orig_lat=${centerLat}&orig_lon=${centerLon}&dest_lat=${dLat}&dest_lon=${dLon}`);
+    const data = await res.json();
+    if (routeLayer) map.removeLayer(routeLayer);
+    if (data.geometry) {
+      routeLayer = L.geoJSON(data.geometry, { style: { color: "#0f766e", weight: 4 } }).addTo(map);
+    }
+    const dur = data.duration_min !== null ? ` (~${data.duration_min} min)` : "";
+    document.getElementById("route-summary").innerHTML =
+      `<strong>${name}:</strong> ${data.distance_km} km${dur} &mdash; <em>${data.distance_label}</em> ` +
+      `(<a href="${data.navigation_url}" target="_blank" rel="noopener">Open in OSM Directions</a>)`;
+  }
+
+  document.getElementById("sel-state").addEventListener("change", async (e) => {
+    const opt = e.target.selectedOptions[0];
+    const distSel = document.getElementById("sel-district");
+    distSel.innerHTML = `<option value="">-- Select District --</option>`;
+    if (!opt || !opt.value) { distSel.disabled = true; return; }
+    setCenter(parseFloat(opt.dataset.lat), parseFloat(opt.dataset.lon), 7, opt.value);
+    const res = await fetch(`/api/gis/districts?state=${encodeURIComponent(opt.value)}`);
+    const data = await res.json();
+    (data.districts || []).forEach(d => {
+      const o = document.createElement("option");
+      o.value = d.name; o.textContent = d.name; o.dataset.lat = d.lat; o.dataset.lon = d.lon;
+      distSel.appendChild(o);
+    });
+    distSel.disabled = false;
+    runNearbySearch(false);
+  });
+
+  document.getElementById("sel-district").addEventListener("change", (e) => {
+    const opt = e.target.selectedOptions[0];
+    if (opt && opt.value) {
+      setCenter(parseFloat(opt.dataset.lat), parseFloat(opt.dataset.lon), 11, opt.value);
+      runNearbySearch(false);
+    }
+  });
+
+  document.getElementById("btn-pin").addEventListener("click", async () => {
+    const pin = document.getElementById("inp-pincode").value.trim();
+    const res = await fetch(`/api/gis/pincode/${encodeURIComponent(pin)}`);
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById("gps-status").textContent = data.error || "Invalid PIN code.";
+      return;
+    }
+    document.getElementById("gps-status").textContent = data.label;
+    setCenter(data.lat, data.lon, 12, data.label);
+    runNearbySearch(false);
+  });
+
+  document.getElementById("btn-gps").addEventListener("click", () => {
+    const status = document.getElementById("gps-status");
+    if (!navigator.geolocation) {
+      status.textContent = "Geolocation is not supported by this browser. Please search by State/District/PIN.";
+      return;
+    }
+    status.textContent = "Requesting browser location...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        status.textContent = "GPS location captured.";
+        setCenter(pos.coords.latitude, pos.coords.longitude, 12, "Your GPS location");
+        runNearbySearch(false);
+      },
+      () => {
+        status.textContent = "Location permission denied. Please select a State/District or enter a PIN code.";
+      }
+    );
+  });
+
+  document.getElementById("btn-search").addEventListener("click", () => runNearbySearch(false));
+  document.getElementById("btn-recommend").addEventListener("click", () => runNearbySearch(true));
+  map.on("moveend", () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(async () => {
+      const b = map.getBounds();
+      const cat = document.getElementById("sel-category").value;
+      const res = await fetch(`/api/gis/bbox?min_lat=${b.getSouth()}&min_lon=${b.getWest()}&max_lat=${b.getNorth()}&max_lon=${b.getEast()}&zoom=${map.getZoom()}&category=${encodeURIComponent(cat)}`);
+      const data = await res.json();
+      if (data.mode === "points") {
+        clusterGroup.clearLayers();
+        (data.items || []).forEach(f => {
+          clusterGroup.addLayer(L.marker([f.lat, f.lon]).bindPopup(`<strong>${f.name}</strong><br>${f.category}`));
+        });
+      }
+    }, 350);
+  });
+</script>
+{% endblock %}

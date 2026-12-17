@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Healthcare Accessibility Analytics") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("District Healthcare Accessibility & Coverage Analysis") }}</h1>
+    <p class="text-muted small mb-0">{{ analysis.limitation_note }}</p>
+  </div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label for="state-select" class="small fw-semibold mb-0">{{ _("State:") }}</label>
+    <select id="state-select" name="state" class="form-select form-select-sm" onchange="this.form.submit()">
+      {% for st in states %}
+        <option value="{{ st.name }}" {% if st.name == selected_state %}selected{% endif %}>{{ st.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="dc-card h-100">
+      <h2 class="h6 fw-bold mb-3">{{ _("Travel Time Bands to Nearest Mapped Eye Care (%(s)s)", s=selected_state) }}</h2>
+      <canvas id="bandChart" height="170"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="dc-card h-100">
+      <h2 class="h6 fw-bold mb-3">{{ _("OpenStreetMap Data Completeness (%(s)s)", s=selected_state) }}</h2>
+      <ul class="small mb-2">
+        <li><strong>{{ _("Total mapped facilities:") }}</strong> {{ data_quality.total_facilities }}</li>
+        <li><strong>{{ _("Missing phone:") }}</strong> {{ data_quality.missing_phone_pct }}%</li>
+        <li><strong>{{ _("Missing address:") }}</strong> {{ data_quality.missing_address_pct }}%</li>
+        <li><strong>{{ _("Missing PIN code:") }}</strong> {{ data_quality.missing_pincode_pct }}%</li>
+      </ul>
+      <p class="small text-muted mb-0">{{ data_quality.coverage_note }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="dc-card mb-4">
+  <h2 class="h6 fw-bold mb-3">{{ _("District Breakdown") }}</h2>
+  {% if analysis.districts %}
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("District") }}</th>
+            <th>{{ _("Mapped Facilities") }}</th>
+            <th>{{ _("Govt / Private") }}</th>
+            <th>{{ _("PHC/CHC") }}</th>
+            <th>{{ _("Labs") }}</th>
+            <th>{{ _("Nearest Eye Care") }}</th>
+            <th>{{ _("Est. Travel Time") }}</th>
+            <th>{{ _("Band") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in analysis.districts %}
+            <tr>
+              <td><strong>{{ d.district }}</strong></td>
+              <td>{{ d.total_facilities }}</td>
+              <td>{{ d.government_count }} / {{ d.private_count }}</td>
+              <td>{{ d.phc_chc_count }}</td>
+              <td>{{ d.lab_count }}</td>
+              <td>{{ d.nearest_eye_facility or "-" }} {% if d.nearest_eye_km %}({{ d.nearest_eye_km }} km){% endif %}</td>
+              <td>{{ d.travel_minutes ~ " min" if d.travel_minutes is not none else "-" }} <span class="text-muted">({{ d.time_source }})</span></td>
+              <td><span class="dc-status-chip dc-status-info">{{ d.time_band }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No districts loaded for %(s)s yet.", s=selected_state) }}</p>
+  {% endif %}
+</div>
+
+<div class="dc-card">
+  <h2 class="h6 fw-bold mb-2">{{ _("Aggregated District Screening Summary (Small-Group Suppression n < 10)") }}</h2>
+  {% if suppressed_screening %}
+    <div class="table-responsive">
+      <table class="table table-sm small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("District") }}</th>
+            <th>{{ _("Count (n)") }}</th>
+            <th>{{ _("Avg Priority Stage") }}</th>
+            <th>{{ _("Privacy / Synthetic Note") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in suppressed_screening %}
+            <tr>
+              <td>{{ row.district }}</td>
+              <td>{{ row.n if not row.suppressed else "Suppressed" }}</td>
+              <td>{{ row.avg_stage if not row.suppressed else "-" }}</td>
+              <td>
+                {{ row.note }}
+                {% if row.is_synthetic %}<span class="badge bg-warning text-dark ms-1">DEMO SYNTHETIC</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No district screening aggregates recorded yet.") }}</p>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<script>
+  const bands = {{ analysis.band_counts | tojson }};
+  new Chart(document.getElementById("bandChart"), {
+    type: "bar",
+    data: {
+      labels: Object.keys(bands),
+      datasets: [{ label: "Districts", data: Object.values(bands), backgroundColor: "#0f766e" }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+</script>
+{% endblock %}

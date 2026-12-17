@@ -58,7 +58,9 @@ def create_user(
     db.session.flush()
 
     if role == "patient":
-        db.session.add(PatientProfile(user_id=user.id, state="Maharashtra", city="Pune"))
+        db.session.add(
+            PatientProfile(user_id=user.id, state="Maharashtra", district="Pune", city="Pune")
+        )
     elif role == "doctor":
         db.session.add(
             DoctorProfile(
