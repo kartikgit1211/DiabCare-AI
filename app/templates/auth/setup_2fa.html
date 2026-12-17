@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Setup 2FA") }} - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="dc-card">
+      <h1 class="h4 fw-bold mb-2">{{ _("Optional Two-Factor Authentication (TOTP)") }}</h1>
+      <p class="small text-muted">{{ _("Add this secret key to your authenticator app, then enter a 6-digit code to enable 2FA.") }}</p>
+      <div class="alert alert-light border small">
+        <strong>{{ _("TOTP Secret:") }}</strong> <code>{{ secret }}</code>
+      </div>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="code">{{ _("6-Digit Code") }}</label>
+          <input type="text" id="code" name="code" class="form-control" maxlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-dc-primary btn-sm">{{ _("Verify & Enable 2FA") }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

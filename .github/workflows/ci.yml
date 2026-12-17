@@ -1,0 +1,28 @@
+name: DiabCare AI CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  lint-test-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system OCR dependencies
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Ruff lint checks
+        run: ruff check app ml blood_analysis screening gis reports chatbot scripts tests config.py run.py
+      - name: Run Pytest suite
+        run: pytest -v
+      - name: Run dependency vulnerability audit
+        run: pip-audit -r requirements.txt --progress-spinner off

@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlparse
 
+import pyotp
 from flask import flash, redirect, render_template, request, session, url_for
 from flask_babel import gettext as _
 from flask_login import current_user, login_required, login_user, logout_user
@@ -118,6 +119,11 @@ def login():
                     "warning",
                 )
             return render_template("auth/login.html", form=form), 403
+
+        # Successful password check; check optional TOTP 2FA for doctor/admin
+        if user.totp_enabled and user.totp_secret:
+            session["pending_2fa_user_id"] = user.id
+            return redirect(url_for("auth.verify_2fa"))
 
         # Successful login
         user.failed_login_attempts = 0
@@ -273,3 +279,58 @@ def set_language(lang: str):
         if parsed.netloc == request.host and parsed.path.startswith("/"):
             return redirect(parsed.path)
     return redirect(url_for("landing"))
+
+
+@auth_bp.route("/2fa/setup", methods=["GET", "POST"])
+@login_required
+def setup_2fa():
+    if current_user.role not in ("doctor", "admin"):
+        flash(_("Optional TOTP 2FA is reserved for doctor and admin accounts."), "info")
+        return redirect(_role_home_url(current_user))
+
+    if not current_user.totp_secret:
+        current_user.totp_secret = pyotp.random_base32()
+        db.session.commit()
+
+    totp = pyotp.TOTP(current_user.totp_secret)
+    if request.method == "POST":
+        code = (request.form.get("code") or "").strip()
+        if totp.verify(code, valid_window=1):
+            current_user.totp_enabled = True
+            db.session.commit()
+            log_event(action="auth.2fa.enabled", resource_type="user", resource_id=current_user.id)
+            flash(_("Two-factor authentication enabled."), "success")
+            return redirect(_role_home_url(current_user))
+        flash(_("Invalid authenticator code."), "danger")
+
+    return render_template(
+        "auth/setup_2fa.html",
+        secret=current_user.totp_secret,
+        provisioning_uri=totp.provisioning_uri(name=current_user.email, issuer_name="DiabCare AI"),
+    )
+
+
+@auth_bp.route("/2fa/verify", methods=["GET", "POST"])
+def verify_2fa():
+    uid = session.get("pending_2fa_user_id")
+    if not uid:
+        return redirect(url_for("auth.login"))
+    user = db.session.get(User, int(uid))
+    if user is None:
+        return redirect(url_for("auth.login"))
+
+    if request.method == "POST":
+        code = (request.form.get("code") or "").strip()
+        if user.totp_secret and pyotp.TOTP(user.totp_secret).verify(code, valid_window=1):
+            session.pop("pending_2fa_user_id", None)
+            user.failed_login_attempts = 0
+            user.locked_until = None
+            db.session.commit()
+            login_user(user)
+            session.permanent = True
+            session["last_activity_ts"] = datetime.now(UTC).timestamp()
+            log_event(action="auth.login.2fa_success", resource_type="user", resource_id=user.id, actor=user)
+            return redirect(_role_home_url(user))
+        flash(_("Invalid 2FA code."), "danger")
+
+    return render_template("auth/verify_2fa.html")

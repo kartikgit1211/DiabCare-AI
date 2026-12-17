@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Verify 2FA") }} - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="dc-card">
+      <h1 class="h4 fw-bold mb-2">{{ _("Enter 2FA Code") }}</h1>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="code">{{ _("Authenticator 6-Digit Code") }}</label>
+          <input type="text" id="code" name="code" class="form-control" maxlength="6" required autofocus />
+        </div>
+        <button type="submit" class="btn btn-dc-primary btn-sm">{{ _("Verify & Sign in") }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

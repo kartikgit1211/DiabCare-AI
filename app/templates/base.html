@@ -50,6 +50,12 @@
               <li class="nav-item">
                 <a class="nav-link" href="{{ url_for('landing') }}">{{ _("Home") }}</a>
               </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('gis.india_map') }}">{{ _("Facility Finder") }}</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('gis.accessibility') }}">{{ _("Accessibility") }}</a>
+              </li>
               {% if current_user.is_authenticated %}
                 {% if current_user.role == 'patient' %}
                   <li class="nav-item">
@@ -59,7 +65,28 @@
                     <a class="nav-link" href="{{ url_for('patient.retinal_upload') }}">{{ _("Retinal Screening") }}</a>
                   </li>
                   <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('patient.consents') }}">{{ _("Doctor Consents") }}</a>
+                    <a class="nav-link" href="{{ url_for('patient.blood_upload') }}">{{ _("Blood Reports") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.screening') }}">{{ _("Priority Scale") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.trends') }}">{{ _("Trends & PDF") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.appointments') }}">{{ _("Appointments") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.reminders') }}">{{ _("Reminders") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.chatbot') }}">{{ _("Assistant") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.consents') }}">{{ _("Consents") }}</a>
+                  </li>
+                  <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('patient.privacy_settings') }}">{{ _("Privacy") }}</a>
                   </li>
                 {% elif current_user.role == 'doctor' %}
                   <li class="nav-item">
@@ -77,6 +104,16 @@
             </ul>
 
             <div class="d-flex align-items-center gap-2 flex-wrap">
+              <div class="btn-group btn-group-sm me-1" role="group" aria-label="{{ _('Language selector') }}">
+                {% for code, lbl in [('en', 'EN'), ('hi', 'हिं'), ('mr', 'मर')] %}
+                  <form method="post" action="{{ url_for('auth.set_language', lang=code) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm {% if session.get('lang', 'en') == code %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
+                      {{ lbl }}
+                    </button>
+                  </form>
+                {% endfor %}
+              </div>
               {% if current_user.is_authenticated %}
                 <span class="text-muted small me-2">
                   <i class="bi bi-person-circle me-1" aria-hidden="true"></i>
@@ -129,6 +166,7 @@
           {{ _("Final-year CS engineering academic demonstration.") }}
         </div>
         <div>
+          <a href="{{ url_for('privacy_notice') }}" class="text-decoration-none me-2">{{ _("Privacy Notice") }}</a> &bull;
           {{ _("Not a medical device. Not clinically validated. Always consult a qualified doctor.") }}
         </div>
       </div>

@@ -17,5 +17,37 @@ services:
       timeout: 5s
       retries: 5
 
+  web:
+    build: .
+    container_name: diabcare_web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-diabcare}:${POSTGRES_PASSWORD:-diabcare_dev_pass}@db:5432/${POSTGRES_DB:-diabcare}
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - diabcare_instance:/app/instance
+
+  # Optional self-hosted OSRM routing backend (start with: docker compose --profile osrm up)
+  # Prepare data first from a regional Geofabrik extract (e.g. western-zone-latest.osm.pbf):
+  #   osrm-extract -p /opt/car.lua /data/western-zone-latest.osm.pbf
+  #   osrm-partition /data/western-zone-latest.osrm
+  #   osrm-customize /data/western-zone-latest.osrm
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:latest
+    container_name: diabcare_osrm
+    profiles: ["osrm"]
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./data/osrm:/data
+    command: osrm-routed --algorithm mld /data/region.osrm
+
 volumes:
   diabcare_pgdata:
+  diabcare_instance:

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Privacy Notice") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="dc-card">
+  <h1 class="h3 fw-bold mb-3">{{ _("Privacy & Data Protection Notice") }}</h1>
+  <div class="alert alert-info small">
+    {{ _("Design aligned with the principles of India's Digital Personal Data Protection (DPDP) Act, 2023. This is an academic demonstration — design alignment only, not a legal compliance certification.") }}
+  </div>
+  <ul class="small mb-0">
+    <li><strong>{{ _("Purpose & Data Minimisation:") }}</strong> {{ _("Only screening inputs you explicitly upload or enter are collected. EXIF metadata is stripped from uploaded retinal images, and patient names printed on lab reports are never stored in analysis tables.") }}</li>
+    <li><strong>{{ _("Consent & Withdrawal:") }}</strong> {{ _("Doctors only access your records when you grant time-bounded, scoped consent, which you can revoke immediately at any time.") }}</li>
+    <li><strong>{{ _("Correction, Export & Erasure:") }}</strong> {{ _("Signed-in patients can correct profile details, export all records (JSON or PDF), or permanently erase their account and all stored medical files.") }}</li>
+    <li><strong>{{ _("External LLMs:") }}</strong> {{ _("The educational assistant does not read your records unless you opt in per session, and identifiers (name, phone, email, PIN) are stripped before any external API call.") }}</li>
+  </ul>
+</div>
+{% endblock %}

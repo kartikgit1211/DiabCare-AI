@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Privacy & Data Controls") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">{{ _("Privacy, Export & Account Erasure") }}</h1>
+  <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">{{ _("Dashboard") }}</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="dc-card h-100">
+      <h2 class="h5 fw-bold mb-3">{{ _("Correct Personal Details") }}</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-2">
+          <label class="form-label small fw-semibold" for="full_name">{{ _("Full Name") }}</label>
+          <input type="text" id="full_name" name="full_name" value="{{ current_user.full_name }}" class="form-control form-control-sm" required />
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small" for="city">{{ _("City") }}</label>
+            <input type="text" id="city" name="city" value="{{ profile.city if profile and profile.city else '' }}" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small" for="district">{{ _("District") }}</label>
+            <input type="text" id="district" name="district" value="{{ profile.district if profile and profile.district else '' }}" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small" for="state">{{ _("State") }}</label>
+            <input type="text" id="state" name="state" value="{{ profile.state if profile and profile.state else '' }}" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small" for="pincode">{{ _("PIN code") }}</label>
+            <input type="text" id="pincode" name="pincode" value="{{ profile.pincode if profile and profile.pincode else '' }}" class="form-control form-control-sm" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-dc-primary">{{ _("Save Changes") }}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="dc-card mb-3">
+      <h2 class="h5 fw-bold mb-2">{{ _("Download Your Data") }}</h2>
+      <p class="small text-muted">{{ _("Export your account, retinal results, verified blood values, and screening priority history.") }}</p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('patient.export_data_json') }}" class="btn btn-sm btn-dc-outline">{{ _("Export JSON") }}</a>
+        <a href="{{ url_for('patient.download_pdf_report') }}" class="btn btn-sm btn-outline-secondary">{{ _("Export PDF Report") }}</a>
+      </div>
+    </div>
+
+    <div class="dc-card border-danger">
+      <h2 class="h5 fw-bold text-danger mb-2">{{ _("Permanent Account & File Erasure") }}</h2>
+      <p class="small text-muted">
+        {{ _("Deletes your account, database records, and all stored retinal images, Grad-CAM maps, and lab reports from server storage.") }}
+      </p>
+      <form method="post" action="{{ url_for('patient.delete_account') }}" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="text" name="confirm_delete" class="form-control form-control-sm" placeholder="Type DELETE" required />
+        <button type="submit" class="btn btn-sm btn-danger">{{ _("Erase Account") }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

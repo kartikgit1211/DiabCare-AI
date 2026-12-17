@@ -1,11 +1,13 @@
 """Flask application factory and core request lifecycle hooks."""
 
+import json
 import os
 from datetime import UTC, datetime
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from flask_babel import gettext as _
 from flask_login import current_user, logout_user
+from flask_talisman import Talisman
 
 from app.extensions import babel, cache, csrf, db, limiter, login_manager, migrate
 from config import CONFIG_MAP, ProductionConfig
@@ -39,6 +41,23 @@ def create_app(config_name: str | None = None) -> Flask:
     limiter.init_app(app)
     cache.init_app(app)
     babel.init_app(app, locale_selector=_select_locale)
+
+    csp = {
+        "default-src": ["'self'"],
+        "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com"],
+        "style-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://unpkg.com"],
+        "font-src": ["'self'", "https://cdn.jsdelivr.net"],
+        "img-src": ["'self'", "data:", "https://*.tile.openstreetmap.org", "https://unpkg.com"],
+        "connect-src": ["'self'"],
+    }
+    Talisman(
+        app,
+        content_security_policy=csp,
+        force_https=(resolved_env == "production" and os.environ.get("FORCE_HTTPS", "1") == "1"),
+        session_cookie_secure=app.config.get("SESSION_COOKIE_SECURE", False),
+    )
+
+    app.jinja_env.filters["fromjson"] = lambda s: json.loads(s) if s else []
 
     login_manager.login_view = "auth.login"
     login_manager.login_message = _("Please sign in to access this page.")
@@ -91,6 +110,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.api import api_bp
     from app.auth import auth_bp
     from app.doctor import doctor_bp
+    from app.gis import gis_bp
     from app.patient import patient_bp
 
     app.register_blueprint(auth_bp)
@@ -98,10 +118,15 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(doctor_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(gis_bp)
 
     @app.route("/")
     def landing():
         return render_template("landing.html")
+
+    @app.route("/privacy")
+    def privacy_notice():
+        return render_template("privacy_notice.html")
 
     @app.errorhandler(403)
     def forbidden(_error):
