@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Educational Assistant") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Diabetes & Retinal Screening Assistant") }}</h1>
+    <p class="text-muted small mb-0">{{ disclaimer }}</p>
+  </div>
+  <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">{{ _("Dashboard") }}</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-3">
+    <div class="dc-card small">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0">{{ _("Conversations") }}</h2>
+        <form method="post" action="{{ url_for('patient.chatbot_new', conv_id=active_conv.id if active_conv else 0) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-sm btn-dc-outline">+ {{ _("New") }}</button>
+        </form>
+      </div>
+      {% for c in conversations %}
+        <div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2 {% if active_conv and c.id == active_conv.id %}bg-light{% endif %}">
+          <a href="{{ url_for('patient.chatbot', conv_id=c.id) }}" class="text-decoration-none text-truncate me-2">
+            {{ c.title }}
+          </a>
+          <form method="post" action="{{ url_for('patient.chatbot_delete', conv_id=c.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-link btn-sm text-danger p-0" aria-label="{{ _('Delete conversation') }}">
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+          </form>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">{{ _("Start by asking a question.") }}</p>
+      {% endfor %}
+
+      <hr />
+      <h3 class="h6 fw-bold">{{ _("Suggested Questions") }}</h3>
+      <div class="d-grid gap-1">
+        {% for q in suggested_questions %}
+          <button type="button" class="btn btn-light btn-sm text-start border" onclick="document.getElementById('chat-input').value = this.textContent.trim();">
+            {{ q }}
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-9">
+    <div class="dc-card d-flex flex-column" style="min-height: 460px;">
+      <div class="flex-grow-1 mb-3" style="max-height: 420px; overflow-y: auto;">
+        {% if active_conv and active_conv.messages %}
+          {% for m in active_conv.messages %}
+            <div class="mb-3 {% if m.sender == 'user' %}text-end{% endif %}">
+              <div class="d-inline-block text-start rounded p-2 small {% if m.sender == 'user' %}bg-primary text-white{% else %}bg-light border{% endif %}" style="max-width: 85%;">
+                <div style="white-space: pre-wrap;">{{ m.content }}</div>
+                <div class="mt-1 opacity-75" style="font-size: 0.75rem;">
+                  {{ m.created_at.strftime("%H:%M UTC") }}
+                  {% if m.mode %} &bull; {{ m.mode }}{% endif %}
+                </div>
+                {% if m.citations_json %}
+                  <div class="mt-1">
+                    {% for cit in (m.citations_json | fromjson if fromjson is defined else []) %}
+                      <span class="badge bg-secondary">{{ cit.source }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small">
+            {{ _("Ask about HbA1c, glucose categories, diabetic retinopathy grades, kidney markers, or preventive lifestyle. By default, your medical records are NOT shared with the assistant.") }}
+          </p>
+        {% endif %}
+      </div>
+
+      <form method="post" onsubmit="document.getElementById('typing-ind').classList.remove('d-none');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-check mb-2 small">
+          <input
+            type="checkbox"
+            class="form-check-input"
+            id="include_report"
+            name="include_report"
+            {% if active_conv and active_conv.include_report_opt_in %}checked{% endif %}
+          />
+          <label class="form-check-label" for="include_report">
+            {{ _("Opt-in for this session: explain my latest de-identified screening numbers (never sends name, email, or phone)") }}
+          </label>
+        </div>
+        <div class="input-group">
+          <input
+            type="text"
+            id="chat-input"
+            name="message"
+            class="form-control"
+            placeholder="{{ _('Ask an educational diabetes screening question...') }}"
+            required
+          />
+          <button type="submit" class="btn btn-dc-primary">{{ _("Send") }}</button>
+        </div>
+        <div id="typing-ind" class="small text-muted mt-1 d-none">{{ _("Retrieving guidance...") }}</div>
+      </form>
+
+      <div class="small text-muted mt-2 pt-2 border-top">{{ disclaimer }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
