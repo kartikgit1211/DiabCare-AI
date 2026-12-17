@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Health Trends & Doctor Notes") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Health Trends & History") }}</h1>
+    <p class="text-muted small mb-0">{{ trends.variation_note }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('patient.download_pdf_report') }}" class="btn btn-sm btn-dc-primary">
+      <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>{{ _("Download PDF Report") }}
+    </a>
+    <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">{{ _("Dashboard") }}</a>
+  </div>
+</div>
+
+<form method="get" class="dc-card mb-4 row g-2 align-items-end small">
+  <div class="col-md-4">
+    <label class="form-label" for="start_date">{{ _("From date") }}</label>
+    <input type="date" id="start_date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm" />
+  </div>
+  <div class="col-md-4">
+    <label class="form-label" for="end_date">{{ _("To date") }}</label>
+    <input type="date" id="end_date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm" />
+  </div>
+  <div class="col-md-4 d-flex gap-2">
+    <button type="submit" class="btn btn-sm btn-dc-outline">{{ _("Apply Filter") }}</button>
+    <a href="{{ url_for('patient.trends') }}" class="btn btn-sm btn-outline-secondary">{{ _("Reset") }}</a>
+  </div>
+</form>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="dc-card h-100">
+      <h2 class="h6 fw-bold mb-2">{{ _("HbA1c Trend (%)") }}</h2>
+      {% if trends.blood_series.hba1c.show_trend_line %}
+        <canvas id="chartHba1c" height="160"></canvas>
+      {% else %}
+        <p class="text-muted small mb-0">
+          {{ _("At least 2 verified readings are required before plotting a trend line (current points: %(n)s).", n=trends.blood_series.hba1c.points | length) }}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="dc-card h-100">
+      <h2 class="h6 fw-bold mb-2">{{ _("Fasting Glucose Trend (mg/dL)") }}</h2>
+      {% if trends.blood_series.fasting_glucose.show_trend_line %}
+        <canvas id="chartFbs" height="160"></canvas>
+      {% else %}
+        <p class="text-muted small mb-0">
+          {{ _("At least 2 verified readings are required before plotting a trend line (current points: %(n)s).", n=trends.blood_series.fasting_glucose.points | length) }}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="dc-card h-100">
+      <h2 class="h6 fw-bold mb-2">{{ _("Same-Eye Retinal Progression Check") }}</h2>
+      <ul class="small mb-0">
+        <li><strong>Left Eye (OS):</strong> {{ trends.retinal_progression_flags.left or _("Need >= 2 graded left-eye scans.") }}</li>
+        <li><strong>Right Eye (OD):</strong> {{ trends.retinal_progression_flags.right or _("Need >= 2 graded right-eye scans.") }}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="dc-card h-100">
+      <h2 class="h6 fw-bold mb-2">{{ _("Doctor-Confirmed Observations") }}</h2>
+      {% if observations %}
+        {% for obs in observations %}
+          <div class="border rounded p-2 mb-2 small">
+            <span class="badge bg-success mb-1">{{ obs.confirmed_label }}</span>
+            <strong>Dr. {{ obs.doctor.full_name }}</strong> ({{ obs.created_at.strftime("%Y-%m-%d") }}):
+            {{ obs.observation_text }}
+            {% if obs.recommendations %}<div class="text-muted"><em>{{ obs.recommendations }}</em></div>{% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small mb-0">{{ _("Not reviewed by a doctor yet.") }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<script>
+  const bs = {{ trends.blood_series | tojson }};
+  if (bs.hba1c.show_trend_line) {
+    new Chart(document.getElementById("chartHba1c"), {
+      type: "line",
+      data: {
+        labels: bs.hba1c.points.map(p => p.date),
+        datasets: [{ label: "HbA1c (%)", data: bs.hba1c.points.map(p => p.value), borderColor: "#0f766e", tension: 0.2 }]
+      }
+    });
+  }
+  if (bs.fasting_glucose.show_trend_line) {
+    new Chart(document.getElementById("chartFbs"), {
+      type: "line",
+      data: {
+        labels: bs.fasting_glucose.points.map(p => p.date),
+        datasets: [{ label: "Fasting Glucose (mg/dL)", data: bs.fasting_glucose.points.map(p => p.value), borderColor: "#0369a1", tension: 0.2 }]
+      }
+    });
+  }
+</script>
+{% endblock %}

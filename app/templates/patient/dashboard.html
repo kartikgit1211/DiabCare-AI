@@ -11,7 +11,10 @@
     <a href="{{ url_for('patient.retinal_upload') }}" class="btn btn-dc-primary">
       <i class="bi bi-eye me-1" aria-hidden="true"></i>{{ _("New Retinal Screening") }}
     </a>
-    <a href="{{ url_for('patient.consents') }}" class="btn btn-dc-outline">
+    <a href="{{ url_for('patient.blood_upload') }}" class="btn btn-dc-outline">
+      <i class="bi bi-file-earmark-medical me-1" aria-hidden="true"></i>{{ _("Upload Blood Report") }}
+    </a>
+    <a href="{{ url_for('patient.consents') }}" class="btn btn-outline-secondary">
       <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ _("Manage Doctor Consents") }}
     </a>
   </div>
@@ -116,6 +119,59 @@
     </div>
   {% else %}
     <p class="text-muted small mb-0">{{ _("No retinal scans uploaded yet.") }}</p>
+  {% endif %}
+</div>
+
+<div class="dc-card mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">{{ _("Recent Blood Reports") }}</h2>
+    <a href="{{ url_for('patient.blood_upload') }}" class="btn btn-sm btn-dc-primary">{{ _("Upload Report") }}</a>
+  </div>
+  {% if recent_blood %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Date") }}</th>
+            <th>{{ _("File") }}</th>
+            <th>{{ _("Status") }}</th>
+            <th>{{ _("Action") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rep in recent_blood %}
+            <tr>
+              <td>{{ rep.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+              <td>{{ rep.original_filename }}</td>
+              <td>
+                {% if rep.status == 'verified' %}
+                  <span class="dc-status-chip dc-status-ok">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ _("Verified & Analyzed") }}
+                  </span>
+                {% else %}
+                  <span class="dc-status-chip dc-status-warn">
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ _("Pending Verification") }}
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                {% if rep.status == 'verified' %}
+                  <a href="{{ url_for('patient.blood_result', report_id=rep.id) }}" class="btn btn-sm btn-outline-secondary">
+                    {{ _("View Analysis") }}
+                  </a>
+                {% else %}
+                  <a href="{{ url_for('patient.blood_verify', report_id=rep.id) }}" class="btn btn-sm btn-dc-outline">
+                    {{ _("Verify Values") }}
+                  </a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No blood reports uploaded yet.") }}</p>
   {% endif %}
 </div>
 {% endblock %}

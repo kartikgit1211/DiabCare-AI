@@ -82,4 +82,56 @@
     <p class="text-muted small mb-0">{{ _("No retinal scans uploaded by this patient yet.") }}</p>
   {% endif %}
 </div>
+
+<div class="dc-card mt-4">
+  <h2 class="h5 fw-bold mb-3">{{ _("Consented Verified Blood Reports") }}</h2>
+  {% if not can_view_blood %}
+    <p class="text-muted small mb-0">{{ _("Current consent scope does not include blood reports.") }}</p>
+  {% elif blood_reports %}
+    {% for rep in blood_reports %}
+      <div class="border rounded p-3 mb-3 small">
+        <div class="fw-bold mb-2">
+          {{ rep.original_filename }} ({{ rep.verified_at.strftime("%Y-%m-%d") if rep.verified_at else "-" }})
+        </div>
+        <ul class="mb-0">
+          {% for p in rep.parameters %}
+            <li>
+              <strong>{{ p.display_name }}:</strong>
+              {{ p.verified_value }} {{ p.unit }} &mdash; <em>{{ p.interpretation_status }}</em>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No verified blood reports available.") }}</p>
+  {% endif %}
+</div>
+
+<div class="dc-card mt-4">
+  <h2 class="h5 fw-bold mb-3">{{ _("Doctor-Confirmed Observations (Separate from AI Results)") }}</h2>
+  <form method="post" action="{{ url_for('doctor.add_observation', patient_id=patient.id) }}" class="mb-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="mb-2">
+      <label class="form-label small fw-semibold" for="observation_text">{{ _("Clinical Observation") }}</label>
+      <textarea id="observation_text" name="observation_text" rows="2" class="form-control form-control-sm" required></textarea>
+    </div>
+    <div class="mb-2">
+      <label class="form-label small fw-semibold" for="recommendations">{{ _("Recommendations") }}</label>
+      <input type="text" id="recommendations" name="recommendations" class="form-control form-control-sm" />
+    </div>
+    <button type="submit" class="btn btn-sm btn-dc-primary">{{ _("Save Doctor-Confirmed Observation") }}</button>
+  </form>
+
+  {% for obs in observations %}
+    <div class="border rounded p-2 mb-2 small">
+      <span class="badge bg-success">{{ obs.confirmed_label }}</span>
+      <strong>Dr. {{ obs.doctor.full_name }}</strong> ({{ obs.created_at.strftime("%Y-%m-%d") }}):
+      {{ obs.observation_text }}
+      {% if obs.recommendations %}<div class="text-muted">{{ obs.recommendations }}</div>{% endif %}
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No doctor observations recorded yet.") }}</p>
+  {% endfor %}
+</div>
 {% endblock %}

@@ -57,4 +57,51 @@
     </div>
   {% endif %}
 </div>
+
+<div class="dc-card mt-4">
+  <h2 class="h5 fw-bold mb-3">{{ _("Appointment Requests") }}</h2>
+  {% if appointments %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Patient") }}</th>
+            <th>{{ _("Preferred") }}</th>
+            <th>{{ _("Reason") }}</th>
+            <th>{{ _("Status") }}</th>
+            <th>{{ _("Update") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in appointments %}
+            <tr>
+              <td>{{ a.patient.full_name }}</td>
+              <td>{{ a.preferred_datetime.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td>{{ a.reason }}</td>
+              <td><strong>{{ a.status | title }}</strong></td>
+              <td>
+                {% if a.status in ('requested', 'rescheduled') %}
+                  <form method="post" action="{{ url_for('doctor.update_appointment', appt_id=a.id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button name="status" value="confirmed" class="btn btn-sm btn-success">{{ _("Confirm") }}</button>
+                    <button name="status" value="declined" class="btn btn-sm btn-outline-danger">{{ _("Decline") }}</button>
+                  </form>
+                {% elif a.status == 'confirmed' %}
+                  <form method="post" action="{{ url_for('doctor.update_appointment', appt_id=a.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button name="status" value="completed" class="btn btn-sm btn-outline-primary">{{ _("Complete") }}</button>
+                  </form>
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No appointment requests yet.") }}</p>
+  {% endif %}
+</div>
 {% endblock %}
