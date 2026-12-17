@@ -1,0 +1,71 @@
+# DiabCare AI — Retinal DR Detection Configuration
+seed: 42
+
+image:
+  input_size: 224  # Configurable between 224 and 300 px for EfficientNetB0
+  clahe_enabled: true
+  clahe_clip_limit: 2.0
+  clahe_tile_grid: [8, 8]
+  local_color_norm: false  # Optional 2015 Kaggle-style local subtraction (ablation flag)
+  black_border_threshold: 10
+  min_fundus_red_ratio: 0.90  # Mean R / Mean B or G sanity threshold; tuned in fundus_sanity_check
+
+quality_gate:
+  # Justified empirically for 224x224+ fundus images; tunable from dataset diagnostics
+  min_laplacian_var: 25.0       # Below this indicates severe motion/focus blur
+  min_mean_brightness: 25.0     # Below this indicates underexposed / pitch-dark image
+  max_mean_brightness: 235.0    # Above this indicates severe overexposure / washout
+  min_fov_coverage: 0.35        # Minimum non-black circular field-of-view fraction
+  min_overall_score: 0.50       # Composite quality score threshold [0, 1]
+
+model:
+  backbone: "EfficientNetB0"
+  num_classes: 5
+  head_type: "softmax"          # "softmax" (5-class) or "regression" (ablation)
+  dropout_rate: 0.3
+  stage_a_epochs: 10
+  stage_a_lr: 0.001
+  stage_b_epochs: 15
+  stage_b_lr: 0.00003
+  stage_b_unfreeze_top_n: 30
+  batch_size: 32
+  use_class_weights: true
+  early_stopping_patience: 5
+  lr_reduce_patience: 2
+
+calibration:
+  default_temperature: 1.0
+  abstention_confidence_threshold: 0.55  # Tuned via calibrate.py on validation coverage-accuracy curve
+
+artifacts:
+  weights_path: "ml/artifacts/efficientnet_b0_dr.keras"
+  metrics_path: "ml/artifacts/metrics.json"
+  calibration_path: "ml/artifacts/calibration.json"
+  regression_thresholds_path: "ml/artifacts/regression_thresholds.json"
+
+grades:
+  0:
+    name: "No Apparent DR"
+    short_name: "No DR"
+    ico_followup: "Re-examination in 1–2 years (if glycemic and BP controls are stable). Routine screening; no urgent ophthalmology referral indicated by this screen alone. [ICO Guidelines — UNVERIFIED, marked for clinician review]"
+    referable: false
+  1:
+    name: "Mild NPDR"
+    short_name: "Mild"
+    ico_followup: "Re-examination in 6–12 months. Optimize blood glucose and blood pressure with your physician. [ICO Guidelines — UNVERIFIED, marked for clinician review]"
+    referable: false
+  2:
+    name: "Moderate NPDR"
+    short_name: "Moderate"
+    ico_followup: "Ophthalmologist referral recommended; re-examination in 3–6 months. Note: fundus photo screening does not assess Diabetic Macular Edema (DME). [ICO Guidelines — UNVERIFIED, marked for clinician review]"
+    referable: true
+  3:
+    name: "Severe NPDR"
+    short_name: "Severe"
+    ico_followup: "Prompt ophthalmologist referral recommended (< 3 months). Comprehensive dilated eye exam required. [ICO Guidelines — UNVERIFIED, marked for clinician review]"
+    referable: true
+  4:
+    name: "Proliferative DR"
+    short_name: "PDR"
+    ico_followup: "Urgent ophthalmologist / retina specialist evaluation recommended (< 1 month). [ICO Guidelines — UNVERIFIED, marked for clinician review]"
+    referable: true
