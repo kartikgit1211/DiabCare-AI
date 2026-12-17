@@ -37,9 +37,11 @@ class BaseConfig:
     BABEL_DEFAULT_LOCALE = os.environ.get("BABEL_DEFAULT_LOCALE", "en")
     BABEL_SUPPORTED_LOCALES = ("en", "hi", "mr")
 
-    # Upload cap (16 MB global, 10 MB per retinal image)
+    # Upload cap (16 MB global, 10 MB per retinal image, 12 MB / 10 pages per blood report)
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024
     RETINAL_MAX_BYTES = 10 * 1024 * 1024
+    BLOOD_MAX_BYTES = 12 * 1024 * 1024
+    BLOOD_MAX_PAGES = 10
 
 
 class DevelopmentConfig(BaseConfig):
