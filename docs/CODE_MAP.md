@@ -23,3 +23,24 @@
 - **`app/templates/`**: Contains `base.html`, `landing.html`, `auth/*`, `patient/*`, `doctor/*`, `admin/*`, and `errors/*` (`403`, `404`, `429`, `500`), all using `Flask-Babel` `_()` strings.
 - **`migrations/`**: Alembic migration environment and `3b8af8bfdf1f_initial_phase_1_core_tables.py` creating all five Phase 1 tables.
 - **`tests/conftest.py` & `test_auth.py` & `test_rbac_consent.py` & `test_csrf.py`**: Automated pytest fixtures and test suites covering auth, lockout, throttling, idle timeout, RBAC, consent grant/revoke/expiry, audit logs, CSRF, and health endpoint.
+
+---
+
+# Code Map — Phase 2 Files
+
+- **`ml/retinal/config.yaml`**: Central YAML configuration for image size, CLAHE/normalization flags, quality-gate thresholds, two-stage training hyperparameters, calibration defaults, artifact paths, and ICO follow-up text.
+- **`ml/retinal/preprocessing.py`**: Shared validation/decoding (`strip_exif_and_decode`, magic-byte check), fundus tone sanity check, black-border cropping, LAB CLAHE, `preprocess_fundus_image()`, and training-only Keras augmentation layers.
+- **`ml/retinal/quality.py`**: Computes Laplacian blur variance, brightness exposure, and field-of-view coverage against `config.yaml` thresholds, returning a structured `QualityReport`.
+- **`ml/retinal/train.py`**: Implements two-stage EfficientNetB0 transfer learning (`build_retinal_model`, `train_model`), balanced class weights, regression-threshold optimization, training curves, and CLI ablation flags (`--no-clahe`, `--head-type`).
+- **`ml/retinal/evaluate.py`**: Evaluates held-out APTOS test and optional external IDRiD splits for accuracy, per-class metrics, macro-F1, QWK, referable DR AUC/sens/spec, 95% bootstrap CIs, confusion matrices, and `metrics.json`.
+- **`ml/retinal/calibrate.py`**: Fits validation temperature scaling (`fit_temperature`), computes ECE before/after, generates reliability and coverage-vs-accuracy curves, and writes `calibration.json`.
+- **`ml/retinal/gradcam.py`**: Computes Grad-CAM heatmaps and `COLORMAP_JET` overlays over nested EfficientNetB0 or flat Keras convolutional models.
+- **`ml/retinal/failure_analysis.py`**: Identifies top confident errors, confused grade pairs, and quality correlations on an evaluation split, outputting `failure_analysis.md`.
+- **`ml/retinal/predict.py`**: Runs end-to-end CPU inference (preprocessing, quality gate, calibrated confidence, abstention, Grad-CAM) and cleanly signals `model_unavailable` if weights are absent.
+- **`scripts/prepare_data.py`**: Deduplicates APTOS 2019 images via perceptual hashing (`phash`), generates class distribution plots, writes stratified 70/15/15 splits, and prepares optional IDRiD external manifests.
+- **`docs/DATA_SOURCES.md`**: Records APTOS 2019, IDRiD, and ICO guideline sources, download steps, licences/terms, and verification status.
+- **`app/models/retinal.py`**: Defines `ModelVersion`, `RetinalImage`, and `RetinalPrediction` SQLAlchemy tables with foreign keys and `(patient_id, created_at)` indexing.
+- **`app/services/storage.py`**: Writes private UUID files under `instance/uploads/` (outside `static/`), returns SHA-256 hashes, and safely resolves private paths.
+- **`app/services/retinal.py`**: Orchestrates upload validation, EXIF stripping, private storage, ML prediction, `ModelVersion` sync, DB persistence, and audit logging.
+- **`app/templates/patient/retinal_upload.html` & `retinal_result.html`**: Accessible upload form and result view displaying quality gate status, Chart.js calibrated probabilities, Grad-CAM overlay, `metrics.json` summary, and disclaimers.
+- **`tests/test_retinal.py`**: Tests preprocessing determinism, quality gate on blur/dark/FOV images, EfficientNetB0 Grad-CAM shape, probability sum-to-1 and abstention contracts, calibration/metrics math, EXIF stripping, and access permissions.

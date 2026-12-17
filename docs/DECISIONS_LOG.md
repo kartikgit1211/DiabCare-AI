@@ -29,3 +29,27 @@
 - **Decision:** Limit `app` fixture context managers in `tests/conftest.py` to setup (`db.create_all()`) and teardown (`db.drop_all()`), rather than keeping an outer `app_context()` open across multiple HTTP requests.
 - **Alternatives Considered:** Yielding inside `with test_app.app_context():`.
 - **Reason:** `Flask-WTF` caches the generated CSRF token on `flask.g` (which lives on the app context); keeping one outer context open caused `generate_csrf()` after `/auth/logout` (`session.clear()`) to reuse the stale `g.csrf_token` without re-populating `session["csrf_token"]`. Closing the setup context mirrors real request lifecycles.
+
+---
+
+## Phase 2 Decisions
+
+## 7. Shared Preprocessing Function Returning Both Display RGB and Model Float32 Tensor
+- **Decision:** `preprocess_fundus_image()` in `ml/retinal/preprocessing.py` performs black-border cropping, resizing, and LAB CLAHE once, returning `(display_rgb_uint8, model_input_float32)`.
+- **Alternatives Considered:** Separate PIL preprocessing in Flask vs OpenCV `tf.data` logic in `train.py`.
+- **Reason:** Prevents training-serving skew; both `train.py` (via `tf.py_function`) and `predict.py` call the exact same function, and `display_rgb_uint8` doubles as the base image for Grad-CAM overlays.
+
+## 8. LAB Lightness CLAHE vs RGB/Green-Channel Equalization
+- **Decision:** Apply CLAHE to the `L` (lightness) channel in LAB color space, with `local_color_norm` available as a config flag.
+- **Alternatives Considered:** Histogram equalization on RGB channels or green-channel-only replacement.
+- **Reason:** Enhances microaneurysm/hemorrhage contrast under uneven fundus illumination while preserving natural retinal color cues for EfficientNetB0 ImageNet features.
+
+## 9. Post-Hoc Temperature Scaling & Dual Abstention Rule
+- **Decision:** Calibrate softmax probabilities using scalar temperature `T` fitted on validation NLL (`ml/retinal/calibrate.py`) and abstain whenever `not quality.passed` OR `calibrated_confidence < threshold`.
+- **Alternatives Considered:** Accepting raw softmax argmax regardless of image quality or entropy.
+- **Reason:** Neural networks are often overconfident on blurry or out-of-distribution fundus photos; gating on both objective image quality and calibrated confidence prevents misleading high-confidence grades on unusable images.
+
+## 10. Honest "Model Not Available" Fallback When Weights Are Missing
+- **Decision:** If `ml/artifacts/efficientnet_b0_dr.keras` does not exist, `predict_retinal_image()` still computes image quality and returns `outcome="model_unavailable"`, rendered as `"Model not available"` in the UI.
+- **Alternatives Considered:** Shipping dummy random predictions or hardcoded metrics.
+- **Reason:** Strictly adheres to the truthfulness rule: never fabricate predictions or metrics before real GPU training/evaluation is completed.

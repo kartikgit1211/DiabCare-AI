@@ -1,21 +1,21 @@
 # DiabCare AI — Development Status
 
-**Current Phase:** Phase 1 — Foundation (Completed, awaiting approval for Phase 2)  
-**Last Updated:** 2026-12-17
+**Current Phase:** Phase 2 — Retinal DR Detection (Completed, awaiting approval for Phase 3)  
+**Last Updated:** 2026-12-18
 
 ---
 
 ## Completed
-- **Project Skeleton & Configuration:** Application factory (`app/__init__.py`), environment-based config classes (`DevelopmentConfig`, `TestingConfig`, `ProductionConfig` in `config.py`), `.env.example`, `pyproject.toml`, `docker-compose.yml` (PostgreSQL 15 + PostGIS), and Alembic migrations (`migrations/`).
-- **Database Models:** `users`, `patient_profiles`, `doctor_profiles`, `patient_consents`, and `audit_logs` with foreign keys, indexes, and UTC timestamps.
-- **Authentication & Security:** Patient registration, doctor registration (defaulting to `pending` status for manual admin approval), `scrypt` password hashing (`werkzeug.security`), `HttpOnly`/`SameSite=Lax` session cookies, inactivity idle timeout (`before_request`), login rate limiting (`10 per minute` via `Flask-Limiter`), 5-attempt account lockout (`423`), and CSRF protection (`Flask-WTF`).
-- **Role-Based Access & Consent:** `role_required` and `consent_required` decorators (`app/services/decorators.py`), grant/revoke consent workflow with scope and expiry (`app/services/consent.py`), and immutable audit logging (`app/services/audit.py`).
-- **Base UI:** Responsive Bootstrap 5 layout with CSS design tokens (`app/static/css/tokens.css`, `main.css`), WCAG AA contrast, icon + text status chips, academic non-diagnostic disclaimer banner/footer, and `Flask-Babel` `_()` translation wrappers on UI strings.
+- **Phase 1 (Foundation):** Application factory, `Development`/`Testing`/`Production` configs, PostgreSQL+PostGIS Docker Compose, Alembic migrations, `users`/`patient_profiles`/`doctor_profiles`/`patient_consents`/`audit_logs` models, `scrypt` auth, lockout, rate limiting, CSRF, role & consent decorators, audit logs, accessible base UI.
+- **Phase 2 (Retinal DR Detection):**
+  - **Data Preparation:** [scripts/prepare_data.py](scripts/prepare_data.py) and [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) with APTOS 2019 & IDRiD manual/Kaggle setup, pHash near-duplicate removal, class distribution plotting, and stratified 70/15/15 splits.
+  - **Shared Preprocessing & Quality Gate:** [ml/retinal/preprocessing.py](ml/retinal/preprocessing.py) (magic-byte check, EXIF stripping, fundus tone/FOV check, black-border crop, resize, LAB CLAHE, optional Kaggle-style local color normalization, train-only Keras augmentations) and [ml/retinal/quality.py](ml/retinal/quality.py) (Laplacian blur variance, brightness exposure, FOV coverage).
+  - **Training, Evaluation, Calibration, Grad-CAM, Failure Analysis:** [ml/retinal/train.py](ml/retinal/train.py) (two-stage EfficientNetB0 transfer learning + CLAHE/regression ablations), [ml/retinal/evaluate.py](ml/retinal/evaluate.py) (accuracy, precision/recall/F1, macro-F1, QWK, one-vs-rest sens/spec, referable DR AUC, 95% bootstrap CIs, IDRiD zero-retraining external eval -> `metrics.json`), [ml/retinal/calibrate.py](ml/retinal/calibrate.py) (temperature scaling, ECE, reliability diagram, coverage-vs-accuracy abstention curve), [ml/retinal/gradcam.py](ml/retinal/gradcam.py), [ml/retinal/failure_analysis.py](ml/retinal/failure_analysis.py), and [ml/retinal/predict.py](ml/retinal/predict.py).
+  - **App Integration:** `model_versions`, `retinal_images`, and `retinal_predictions` tables ([app/models/retinal.py](app/models/retinal.py)), private UUID storage outside `static/` ([app/services/storage.py](app/services/storage.py)), upload & result views ([app/patient/routes.py](app/patient/routes.py), [app/doctor/routes.py](app/doctor/routes.py)) showing `"Model not available"` when weights are absent, abstention banner on low-quality/low-confidence scans, Chart.js calibrated probabilities, Grad-CAM disclaimer, and ICO follow-up notes marked for clinician review.
 
 ---
 
 ## Pending (Upcoming Phases)
-- **Phase 2:** Retinal DR detection (data prep, CLAHE preprocessing, quality gate, EfficientNetB0 training/evaluation, calibration, Grad-CAM, app upload/result pages).
 - **Phase 3:** Blood report OCR & parameter interpretation (`pdfplumber`, PyMuPDF, Tesseract, `parameters.json`, unit conversions, mandatory verification UI, `analyzer.py`, `benchmark.py`).
 - **Phase 4:** Five-level screening priority scale (`screening/rules.yaml`, `engine.py`, IDRS).
 - **Phase 5:** India-wide GIS healthcare facility finder (OSM import, PostGIS spatial search, OSRM routing, accessibility analysis).
@@ -26,18 +26,18 @@
 ---
 
 ## Dependencies & Environment Notes
-- Installed in `venv/` (`Python 3.12.4`): `Flask`, `SQLAlchemy`, `Flask-SQLAlchemy`, `Flask-Migrate`, `Flask-Login`, `Flask-WTF`, `WTForms`, `email-validator`, `Flask-Limiter`, `Flask-Caching`, `Flask-Babel`, `python-dotenv`, `psycopg[binary]`, `pytest`, `ruff`.
-- `docker` and `psql` were not present on `PATH` in the current local environment; `docker-compose.yml` is configured for PostgreSQL 15 + PostGIS (`postgis/postgis:15-3.4`), while local Phase 1 development and `pytest` run against SQLite when `DATABASE_URL` is unset.
+- Added in `venv/` (`Python 3.12.4`): `tensorflow 2.19.1`, `opencv-python-headless 4.14.0.94`, `scikit-learn 1.10.0`, `numpy 2.1.3`, `pandas 2.3.3`, `matplotlib 3.11.2`, `Pillow 11.3.0`, `PyYAML 6.0.5`, `imagehash 4.3.2`.
+- **Training & Datasets:** APTOS 2019, IDRiD, and trained weights (`ml/artifacts/efficientnet_b0_dr.keras`, `metrics.json`) are not present locally (no local GPU). Run `scripts/prepare_data.py`, `ml/retinal/train.py`, `ml/retinal/calibrate.py`, and `ml/retinal/evaluate.py` on Colab/Kaggle GPU and place artifacts into `ml/artifacts/`. Until then, the app runs honestly in `"Model not available"` mode.
 
 ---
 
 ## Test & Verification Results
-- **Lint (`ruff check app tests config.py run.py`):** Passed (`All checks passed!`).
-- **Automated Tests (`pytest -v`):** **11 passed in 6.03s** (`tests/test_auth.py`, `tests/test_rbac_consent.py`, `tests/test_csrf.py`), covering patient/doctor registration, manual admin approval, account lockout, login rate limiting (`429`), idle timeout, CSRF rejection (`400`), cross-role isolation (`403`), consent grant/revocation/expiry, and `/api/health`.
+- **Lint (`ruff check app ml scripts tests config.py run.py`):** Passed (`All checks passed!`).
+- **Automated Tests (`pytest -v`):** **16 passed in 25.47s** (`tests/test_auth.py`, `tests/test_rbac_consent.py`, `tests/test_csrf.py`, `tests/test_retinal.py`), verifying preprocessing determinism, fundus sanity check, blur/dark/FOV quality gate, nested EfficientNetB0 Grad-CAM shape, unit-sum probability contract, abstention paths, `"Model not available"` fallback, calibration/metrics math, EXIF stripping, magic-byte/size/type rejection, and patient/doctor consent permissions.
 - **Live Server Smoke Check:** `run.py` started locally and returned HTTP `200` on `/api/health`, `/`, and `/auth/login`.
 
 ---
 
 ## Known Issues & Minor Warnings
-- `WTForms 3.3.2` emits a `DeprecationWarning` regarding `SelectField` choices tuple handling (planned change in WTForms 3.4); does not affect current behaviour.
-- `Flask-Limiter` uses `memory://` storage by default for local dev/testing; production deployments with multiple workers should configure a shared Redis URI via `RATELIMIT_STORAGE_URI`.
+- `WTForms 3.3.2` emits a `SelectField` tuple choices `DeprecationWarning`; `Pillow 11.3` emits a `mode="RGB"` `DeprecationWarning`; `Keras` emits an `inputs` structure `UserWarning` during nested `backbone_extractor` call in Grad-CAM. None affect runtime correctness.
+- ICO follow-up guideline text in `ml/retinal/config.yaml` is marked **UNVERIFIED — needs clinician review** prior to final presentation.

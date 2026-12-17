@@ -29,3 +29,37 @@
 
 10. **Q: What gets recorded in `audit_logs`, and how do you avoid leaking secrets in logs?**  
     **A:** `log_event()` in `app/services/audit.py` records `actor_user_id`, `actor_role`, `action`, `resource_type`, `resource_id`, `ip_address`, and `created_at` for logins, lockouts, registrations, approvals, consent changes, record views, and access denials. `_sanitize_details()` redacts keys like `password`, `token`, and `secret` before JSON serialization.
+
+---
+
+# Viva Examination Notes — Phase 2 (Retinal DR Detection)
+
+1. **Q: How do you prevent data leakage when splitting APTOS 2019 into train, validation, and test sets?**  
+   **A:** `scripts/prepare_data.py` computes perceptual hashes (`imagehash.phash`) for all images and removes near-duplicates within Hamming distance `<= 4` before running `train_test_split(..., stratify=...)` with fixed seed `42`.
+
+2. **Q: Why do you evaluate on IDRiD separately without retraining on it?**  
+   **A:** `evaluate.py` supports `--external-csv` (IDRiD Disease Grading) with zero fine-tuning to measure out-of-domain generalization across different camera optics (e.g., Kowa VX-10 alpha), patient populations, and grading protocols.
+
+3. **Q: Why is `preprocess_fundus_image()` shared between `train.py` and `predict.py`?**  
+   **A:** Using one shared function guarantees identical border cropping, interpolation, and LAB CLAHE parameters during training and production inference, eliminating training-serving skew.
+
+4. **Q: What checks does the retinal image quality gate perform, and where are the thresholds defined?**  
+   **A:** `assess_image_quality()` in `ml/retinal/quality.py` checks Laplacian blur variance (`min_laplacian_var`), foreground brightness (`min_mean_brightness` / `max_mean_brightness`), field-of-view coverage (`min_fov_coverage`), and fundus color profile—all loaded from `ml/retinal/config.yaml`.
+
+5. **Q: Why do you use two-stage training (Stage A frozen, Stage B partial unfreeze) for EfficientNetB0?**  
+   **A:** Stage A trains the randomly initialized classification head (`lr=1e-3`) without corrupting pretrained ImageNet filters; Stage B unfreezes the top `30` layers at a much lower learning rate (`3e-5`) while keeping `BatchNormalization` layers frozen for stability.
+
+6. **Q: How do you handle severe class imbalance in diabetic retinopathy datasets?**  
+   **A:** `train.py` computes balanced per-class weights (`sklearn.utils.class_weight.compute_class_weight("balanced", ...)`) for the 5-class softmax objective and monitors validation loss/QWK with early stopping.
+
+7. **Q: What is Quadratic Weighted Kappa (QWK), and why is it reported alongside accuracy and Referable DR AUC?**  
+   **A:** Because DR grades `0`–`4` are ordinal, accuracy treats a Grade 0 vs 4 error the same as Grade 1 vs 2, whereas QWK penalizes errors quadratically by grade distance. Referable DR (`grade >= 2`) sensitivity, specificity, and AUC directly measure clinical screening triage performance, accompanied by 95% bootstrap confidence intervals.
+
+8. **Q: How does temperature scaling calibration work, and when does the model abstain?**  
+   **A:** `calibrate.py` fits a scalar temperature `T` on validation predictions by minimizing negative log-likelihood in log-probability space (`apply_temperature_scaling`) and computes Expected Calibration Error (ECE). `predict.py` abstains if the quality gate fails OR calibrated confidence is below the validation-tuned threshold.
+
+9. **Q: What does Grad-CAM show, and what is its key limitation?**  
+   **A:** `generate_gradcam_overlay()` in `ml/retinal/gradcam.py` uses `tf.GradientTape` on the last convolutional layer of EfficientNetB0 to highlight regions most influential to the predicted class. As stated in the UI, it is a coarse attention aid—NOT pixel-accurate lesion segmentation or detection.
+
+10. **Q: How are uploaded patient retinal images secured against metadata leaks and unauthorized access?**  
+    **A:** `process_retinal_upload()` validates file extensions and magic bytes, strips all EXIF metadata by decoding and re-encoding clean PNGs, stores files under random UUID names inside `instance/uploads/` (outside `static/`), and serves them only through `@role_required` / `@consent_required` Flask endpoints.
