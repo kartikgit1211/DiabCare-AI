@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    container_name: diabcare_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-diabcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-diabcare_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-diabcare}
+    ports:
+      - "5432:5432"
+    volumes:
+      - diabcare_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-diabcare} -d ${POSTGRES_DB:-diabcare}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  diabcare_pgdata:
