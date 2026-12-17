@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Doctor Portal") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Doctor Portal") }}</h1>
+    <p class="text-muted mb-0">
+      Dr. {{ current_user.full_name }} &mdash; {{ doctor_profile.specialization }}
+      <span class="dc-status-chip dc-status-ok ms-2">
+        <i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ _("Approved by admin") }}
+      </span>
+    </p>
+  </div>
+</div>
+
+<div class="dc-card">
+  <h2 class="h5 fw-bold mb-3">{{ _("Patients With Active Consent") }}</h2>
+  <p class="text-muted small">
+    {{ _("Only patients who have granted you an active, non-expired consent appear here. Every patient record view is audit-logged.") }}
+  </p>
+
+  {% if active_consents %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Patient") }}</th>
+            <th>{{ _("Scope") }}</th>
+            <th>{{ _("Expires") }}</th>
+            <th>{{ _("Action") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for consent in active_consents %}
+            <tr>
+              <td>{{ consent.patient.full_name }}</td>
+              <td>{{ consent.scope }}</td>
+              <td>{{ consent.expires_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+              <td>
+                <a
+                  href="{{ url_for('doctor.view_patient', patient_id=consent.patient_id) }}"
+                  class="btn btn-sm btn-dc-primary"
+                >
+                  {{ _("Open Consented Summary") }}
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-light border small mb-0">
+      <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+      {{ _("No patients currently share active consent with your account.") }}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

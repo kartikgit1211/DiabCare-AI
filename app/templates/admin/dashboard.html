@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Admin Dashboard") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Administrator Dashboard") }}</h1>
+    <p class="text-muted small mb-0">
+      {{ _("Doctor approvals, user status, and audit visibility. Individual medical records are not accessible from the admin role.") }}
+    </p>
+  </div>
+  <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-dc-outline btn-sm">
+    <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ _("View Audit Logs") }}
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="dc-card text-center">
+      <div class="h3 fw-bold mb-0">{{ counts.patients }}</div>
+      <div class="small text-muted">{{ _("Patients") }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="dc-card text-center">
+      <div class="h3 fw-bold mb-0">{{ counts.doctors_approved }}</div>
+      <div class="small text-muted">{{ _("Approved Doctors") }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="dc-card text-center">
+      <div class="h3 fw-bold mb-0">{{ counts.doctors_pending }}</div>
+      <div class="small text-muted">{{ _("Pending Doctors") }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="dc-card text-center">
+      <div class="h3 fw-bold mb-0">{{ counts.audit_events }}</div>
+      <div class="small text-muted">{{ _("Audit Events") }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="dc-card mb-4">
+  <h2 class="h5 fw-bold mb-3">{{ _("Doctor Registrations (Manual Approval)") }}</h2>
+  {% if doctors %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small mb-0">
+        <thead>
+          <tr>
+            <th>{{ _("Name") }}</th>
+            <th>{{ _("Reg. Number & Council") }}</th>
+            <th>{{ _("Specialization") }}</th>
+            <th>{{ _("Status") }}</th>
+            <th>{{ _("Actions") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in doctors %}
+            <tr>
+              <td>
+                Dr. {{ doc.user.full_name }}<br />
+                <span class="text-muted">{{ doc.user.email }}</span>
+              </td>
+              <td>
+                {{ doc.registration_number }}<br />
+                <span class="text-muted">{{ doc.medical_council or _("Not specified") }}</span>
+              </td>
+              <td>{{ doc.specialization }}</td>
+              <td>
+                {% if doc.approval_status == 'approved' %}
+                  <span class="dc-status-chip dc-status-ok">
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ _("Approved by admin") }}
+                  </span>
+                {% elif doc.approval_status == 'rejected' %}
+                  <span class="dc-status-chip dc-status-alert">
+                    <i class="bi bi-x-circle-fill" aria-hidden="true"></i> {{ _("Rejected") }}
+                  </span>
+                {% else %}
+                  <span class="dc-status-chip dc-status-warn">
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ _("Pending") }}
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1 flex-wrap">
+                  {% if doc.approval_status != 'approved' %}
+                    <form method="post" action="{{ url_for('admin.approve_doctor', doctor_profile_id=doc.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-success">{{ _("Approve") }}</button>
+                    </form>
+                  {% endif %}
+                  {% if doc.approval_status != 'rejected' %}
+                    <form method="post" action="{{ url_for('admin.reject_doctor', doctor_profile_id=doc.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger">{{ _("Reject") }}</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">{{ _("No doctor registrations submitted yet.") }}</p>
+  {% endif %}
+</div>
+
+<div class="dc-card">
+  <h2 class="h5 fw-bold mb-3">{{ _("All Accounts") }}</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead>
+        <tr>
+          <th>{{ _("Name") }}</th>
+          <th>{{ _("Email") }}</th>
+          <th>{{ _("Role") }}</th>
+          <th>{{ _("Account State") }}</th>
+          <th>{{ _("Action") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+          <tr>
+            <td>{{ user.full_name }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.role }}</td>
+            <td>
+              {% if user.is_active %}
+                <span class="dc-status-chip dc-status-ok">
+                  <i class="bi bi-check-circle" aria-hidden="true"></i> {{ _("Active") }}
+                </span>
+              {% else %}
+                <span class="dc-status-chip dc-status-alert">
+                  <i class="bi bi-slash-circle" aria-hidden="true"></i> {{ _("Inactive") }}
+                </span>
+              {% endif %}
+            </td>
+            <td>
+              {% if user.id != current_user.id %}
+                <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=user.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {{ _("Deactivate") if user.is_active else _("Activate") }}
+                  </button>
+                </form>
+              {% else %}
+                <span class="text-muted">{{ _("Current admin") }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

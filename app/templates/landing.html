@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ _("DiabCare AI - Academic Diabetes Screening Support") }}{% endblock %}
+
+{% block content %}
+<section class="dc-hero mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <h1 class="display-6 fw-bold mb-3">
+        {{ _("AI-Assisted Diabetes & Retinal Screening Support for India") }}
+      </h1>
+      <p class="lead mb-3">
+        {{ _("DiabCare AI is an academic engineering platform combining retinal screening support, blood report interpretation, a transparent five-level priority scale, and an India-wide healthcare facility finder.") }}
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'patient' %}
+            <a href="{{ url_for('patient.dashboard') }}" class="btn btn-dc-primary">
+              {{ _("Go to Patient Dashboard") }}
+            </a>
+          {% elif current_user.role == 'doctor' %}
+            <a href="{{ url_for('doctor.dashboard') }}" class="btn btn-dc-primary">
+              {{ _("Go to Doctor Portal") }}
+            </a>
+          {% elif current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-dc-primary">
+              {{ _("Go to Admin Dashboard") }}
+            </a>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('auth.register_patient') }}" class="btn btn-dc-primary">
+            {{ _("Register as Patient") }}
+          </a>
+          <a href="{{ url_for('auth.register_doctor') }}" class="btn btn-dc-outline">
+            {{ _("Register as Doctor (Pending Admin Approval)") }}
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">
+            {{ _("Sign in") }}
+          </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="dc-card">
+        <h2 class="h6 fw-bold mb-2">
+          <i class="bi bi-shield-check me-1" aria-hidden="true"></i>
+          {{ _("Important Scope & Safety Notice") }}
+        </h2>
+        <ul class="small mb-0 ps-3">
+          <li>{{ _("Academic demonstration only — not a medical device.") }}</li>
+          <li>{{ _("Does not diagnose or replace clinical judgement.") }}</li>
+          <li>{{ _("Doctor accounts require manual approval by an administrator.") }}</li>
+          <li>{{ _("Doctors see patient records only with active, revocable consent.") }}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="dc-card h-100">
+      <h2 class="h5 fw-bold">{{ _("Role-Based Access") }}</h2>
+      <p class="text-muted small mb-0">
+        {{ _("Patients control their own records and consent grants. Doctors review consented patients only after manual admin approval.") }}
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="dc-card h-100">
+      <h2 class="h5 fw-bold">{{ _("Explicit Consent & Expiry") }}</h2>
+      <p class="text-muted small mb-0">
+        {{ _("Every doctor access grant has a defined scope and expiry date and can be revoked by the patient at any time.") }}
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="dc-card h-100">
+      <h2 class="h5 fw-bold">{{ _("Audit Traceability") }}</h2>
+      <p class="text-muted small mb-0">
+        {{ _("Sign-ins, consent grants, revocations, doctor approvals, and record views are recorded in an immutable audit log.") }}
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

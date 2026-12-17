@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Doctor Consents") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Doctor Consent Management") }}</h1>
+    <p class="text-muted mb-0">{{ _("Control which approved doctors can review your screening records and for how long.") }}</p>
+  </div>
+  <a href="{{ url_for('patient.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+    {{ _("Back to Dashboard") }}
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="dc-card">
+      <h2 class="h5 fw-bold mb-3">{{ _("Grant New Consent") }}</h2>
+      {% if has_approved_doctors %}
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.doctor_id.label(class="form-label fw-semibold") }}
+            {{ form.doctor_id(class="form-select", required=True) }}
+          </div>
+          <div class="mb-3">
+            {{ form.scope.label(class="form-label fw-semibold") }}
+            {{ form.scope(class="form-select", required=True) }}
+          </div>
+          <div class="mb-3">
+            {{ form.duration_days.label(class="form-label fw-semibold") }}
+            {{ form.duration_days(class="form-select", required=True) }}
+          </div>
+          <div class="mb-3">
+            {{ form.notes.label(class="form-label fw-semibold") }}
+            {{ form.notes(class="form-control") }}
+          </div>
+          <div class="d-grid">
+            {{ form.submit(class="btn btn-dc-primary") }}
+          </div>
+        </form>
+      {% else %}
+        <div class="alert alert-light border small mb-0">
+          <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+          {{ _("No approved doctors are registered yet. Once an administrator approves a doctor account, you can grant consent here.") }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="dc-card">
+      <h2 class="h5 fw-bold mb-3">{{ _("Consent History") }}</h2>
+      {% if consents %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle small mb-0">
+            <thead>
+              <tr>
+                <th>{{ _("Doctor") }}</th>
+                <th>{{ _("Scope") }}</th>
+                <th>{{ _("Expires") }}</th>
+                <th>{{ _("Status") }}</th>
+                <th>{{ _("Action") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for consent in consents %}
+                <tr>
+                  <td>Dr. {{ consent.doctor.full_name }}</td>
+                  <td>{{ consent.scope }}</td>
+                  <td>{{ consent.expires_at.strftime("%Y-%m-%d %H:%M UTC") }}</td>
+                  <td>
+                    {% if consent.is_currently_active %}
+                      <span class="dc-status-chip dc-status-ok">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ _("Active") }}
+                      </span>
+                    {% elif consent.status == 'revoked' %}
+                      <span class="dc-status-chip dc-status-alert">
+                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i> {{ _("Revoked") }}
+                      </span>
+                    {% else %}
+                      <span class="dc-status-chip dc-status-warn">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i> {{ _("Expired") }}
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if consent.is_currently_active %}
+                      <form method="post" action="{{ url_for('patient.revoke', consent_id=consent.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                          {{ _("Revoke") }}
+                        </button>
+                      </form>
+                    {% else %}
+                      <span class="text-muted">&mdash;</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">{{ _("No consent grants recorded yet.") }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

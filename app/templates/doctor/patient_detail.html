@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Consented Patient Summary") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ patient.full_name }}</h1>
+    <p class="text-muted small mb-0">{{ _("Accessed under active patient consent (audit-logged).") }}</p>
+  </div>
+  <a href="{{ url_for('doctor.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+    {{ _("Back to Doctor Portal") }}
+  </a>
+</div>
+
+<div class="dc-card">
+  <h2 class="h5 fw-bold mb-3">{{ _("Patient Demographics") }}</h2>
+  <dl class="row small mb-0">
+    <dt class="col-sm-3">{{ _("Email") }}</dt>
+    <dd class="col-sm-9">{{ patient.email }}</dd>
+
+    <dt class="col-sm-3">{{ _("City / State") }}</dt>
+    <dd class="col-sm-9">
+      {% if patient.patient_profile %}
+        {{ [patient.patient_profile.city, patient.patient_profile.state] | select | join(", ") or _("Not provided") }}
+      {% else %}
+        {{ _("Not provided") }}
+      {% endif %}
+    </dd>
+
+    <dt class="col-sm-3">{{ _("Known diabetes (self-reported)") }}</dt>
+    <dd class="col-sm-9">
+      {{ _("Yes (self-reported)") if patient.patient_profile and patient.patient_profile.known_diabetes else _("No / not reported") }}
+    </dd>
+  </dl>
+</div>
+{% endblock %}

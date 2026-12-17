@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Patient Registration") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="dc-card">
+      <h1 class="h4 fw-bold mb-2">{{ _("Patient Registration") }}</h1>
+      <p class="text-muted small mb-3">
+        {{ _("Your medical records are private and visible only to you unless you grant explicit, time-limited consent to an approved doctor.") }}
+      </p>
+
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            {{ form.full_name.label(class="form-label fw-semibold") }}
+            {{ form.full_name(class="form-control", required=True) }}
+            {% for error in form.full_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.email.label(class="form-label fw-semibold") }}
+            {{ form.email(class="form-control", autocomplete="email", required=True) }}
+            {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.phone.label(class="form-label fw-semibold") }}
+            {{ form.phone(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.pincode.label(class="form-label fw-semibold") }}
+            {{ form.pincode(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.state.label(class="form-label fw-semibold") }}
+            {{ form.state(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.district.label(class="form-label fw-semibold") }}
+            {{ form.district(class="form-control") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.city.label(class="form-label fw-semibold") }}
+            {{ form.city(class="form-control") }}
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              {{ form.known_diabetes(class="form-check-input") }}
+              {{ form.known_diabetes.label(class="form-check-label") }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            {{ form.password.label(class="form-label fw-semibold") }}
+            {{ form.password(class="form-control", autocomplete="new-password", required=True) }}
+            {% for error in form.password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.confirm_password.label(class="form-label fw-semibold") }}
+            {{ form.confirm_password(class="form-control", autocomplete="new-password", required=True) }}
+            {% for error in form.confirm_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <div class="d-grid mt-4">
+          {{ form.submit(class="btn btn-dc-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

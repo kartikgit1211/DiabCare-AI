@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Server Error") }} - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="dc-card text-center py-5">
+  <h1 class="h3 fw-bold mb-2">500 &mdash; {{ _("Unexpected Error") }}</h1>
+  <p class="text-muted mb-3">{{ _("Something went wrong on our side. Please try again later.") }}</p>
+  <a href="{{ url_for('landing') }}" class="btn btn-dc-primary">{{ _("Return Home") }}</a>
+</div>
+{% endblock %}

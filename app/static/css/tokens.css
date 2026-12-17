@@ -1,0 +1,35 @@
+:root {
+  /* Palette: white surface, teal & light-blue accents, navy text (WCAG AA compliant) */
+  --dc-bg-page: #ffffff;
+  --dc-bg-subtle: #f8fafc;
+  --dc-bg-accent-soft: #e0f2fe;
+  --dc-bg-teal-soft: #f0fdfa;
+
+  --dc-text-primary: #0f172a;
+  --dc-text-secondary: #334155;
+  --dc-text-muted: #475569;
+
+  --dc-teal-primary: #0f766e;
+  --dc-teal-hover: #115e59;
+  --dc-blue-accent: #0369a1;
+  --dc-border-subtle: #cbd5e1;
+
+  /* Non-alarmist status palette (paired with icons and text) */
+  --dc-status-ok-bg: #ecfdf5;
+  --dc-status-ok-fg: #065f46;
+  --dc-status-warn-bg: #fffbeb;
+  --dc-status-warn-fg: #92400e;
+  --dc-status-alert-bg: #fef2f2;
+  --dc-status-alert-fg: #991b1b;
+  --dc-status-info-bg: #eff6ff;
+  --dc-status-info-fg: #1e40af;
+
+  /* Spacing & shape */
+  --dc-radius-sm: 0.5rem;
+  --dc-radius-md: 0.75rem;
+  --dc-radius-lg: 1rem;
+  --dc-space-sm: 0.75rem;
+  --dc-space-md: 1.25rem;
+  --dc-space-lg: 2rem;
+  --dc-shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+}

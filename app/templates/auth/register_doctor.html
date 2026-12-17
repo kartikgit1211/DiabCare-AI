@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Doctor Registration") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+    <div class="dc-card">
+      <h1 class="h4 fw-bold mb-2">{{ _("Doctor Registration") }}</h1>
+      <div class="alert alert-info small">
+        <i class="bi bi-person-check-fill me-1" aria-hidden="true"></i>
+        {{ _("Doctor accounts start in a Pending state and are manually approved by an administrator after reviewing registration details. This academic platform does not perform automated medical council verification.") }}
+      </div>
+
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            {{ form.full_name.label(class="form-label fw-semibold") }}
+            {{ form.full_name(class="form-control", required=True) }}
+            {% for error in form.full_name.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.email.label(class="form-label fw-semibold") }}
+            {{ form.email(class="form-control", autocomplete="email", required=True) }}
+            {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.registration_number.label(class="form-label fw-semibold") }}
+            {{ form.registration_number(class="form-control", required=True) }}
+            {% for error in form.registration_number.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.medical_council.label(class="form-label fw-semibold") }}
+            {{ form.medical_council(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.specialization.label(class="form-label fw-semibold") }}
+            {{ form.specialization(class="form-select", required=True) }}
+          </div>
+          <div class="col-md-6">
+            {{ form.phone.label(class="form-label fw-semibold") }}
+            {{ form.phone(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.hospital_or_clinic.label(class="form-label fw-semibold") }}
+            {{ form.hospital_or_clinic(class="form-control") }}
+          </div>
+          <div class="col-md-3">
+            {{ form.city.label(class="form-label fw-semibold") }}
+            {{ form.city(class="form-control") }}
+          </div>
+          <div class="col-md-3">
+            {{ form.state.label(class="form-label fw-semibold") }}
+            {{ form.state(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.password.label(class="form-label fw-semibold") }}
+            {{ form.password(class="form-control", autocomplete="new-password", required=True) }}
+            {% for error in form.password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.confirm_password.label(class="form-label fw-semibold") }}
+            {{ form.confirm_password(class="form-control", autocomplete="new-password", required=True) }}
+            {% for error in form.confirm_password.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <div class="d-grid mt-4">
+          {{ form.submit(class="btn btn-dc-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
