@@ -53,3 +53,27 @@
 - **Decision:** If `ml/artifacts/efficientnet_b0_dr.keras` does not exist, `predict_retinal_image()` still computes image quality and returns `outcome="model_unavailable"`, rendered as `"Model not available"` in the UI.
 - **Alternatives Considered:** Shipping dummy random predictions or hardcoded metrics.
 - **Reason:** Strictly adheres to the truthfulness rule: never fabricate predictions or metrics before real GPU training/evaluation is completed.
+
+---
+
+## Phase 3–8 Decisions
+
+## 11. Mandatory Verification Before Blood Analysis & Immutable Extracted Values
+- **Decision:** Store `extracted_value` and `verified_value` in separate columns of `blood_parameters` and block `/patient/blood/<id>` until `report.status == "verified"`.
+- **Alternatives Considered:** Analyzing raw OCR output immediately with an optional edit button.
+- **Reason:** Prevents OCR misreads (e.g., decimal drops) from silently feeding clinical threshold explanations or the five-level priority scale.
+
+## 12. Declarative YAML Screening Rules (`screening/rules.yaml`)
+- **Decision:** Separate rule thresholds, explanations, and draft review status into `screening/rules.yaml` evaluated by `screening/engine.py`.
+- **Alternatives Considered:** Hardcoding `if/elif` rules inside Flask routes.
+- **Reason:** Clinicians and examiners can audit every rule condition and source citation without reading Python code.
+
+## 13. Dual Spatial Query Path (PostGIS `ST_DWithin` / SQLite Bbox + Haversine)
+- **Decision:** Inspect `db.engine.dialect.name` in `gis/facility_search.py` to execute `ST_DWithin` on PostgreSQL+PostGIS and bounding-box prefilter + exact Haversine on SQLite.
+- **Alternatives Considered:** Pure PostGIS-only queries that fail in SQLite unit tests.
+- **Reason:** Keeps production spatially indexed while allowing zero-setup `pytest` execution and CI testing.
+
+## 14. FAISS on Linux + Exact NumPy Inner-Product Fallback on Windows
+- **Decision:** Use `faiss.IndexFlatIP` on Linux/Docker (`USE_FAISS=1`) and exact NumPy dot-product search on Windows (`win32`) in `chatbot/rag.py`, with TF-IDF default embeddings (`USE_SENTENCE_TRANSFORMERS=0` offline).
+- **Alternatives Considered:** Requiring `faiss-cpu` and HuggingFace model downloads unconditionally on import.
+- **Reason:** Avoids a Windows `0xc0000008` DLL load conflict alongside TensorFlow/PyTorch and ensures offline deterministic RAG retrieval in tests/CI.

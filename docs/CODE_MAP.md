@@ -44,3 +44,25 @@
 - **`app/services/retinal.py`**: Orchestrates upload validation, EXIF stripping, private storage, ML prediction, `ModelVersion` sync, DB persistence, and audit logging.
 - **`app/templates/patient/retinal_upload.html` & `retinal_result.html`**: Accessible upload form and result view displaying quality gate status, Chart.js calibrated probabilities, Grad-CAM overlay, `metrics.json` summary, and disclaimers.
 - **`tests/test_retinal.py`**: Tests preprocessing determinism, quality gate on blur/dark/FOV images, EfficientNetB0 Grad-CAM shape, probability sum-to-1 and abstention contracts, calibration/metrics math, EXIF stripping, and access permissions.
+
+---
+
+# Code Map — Phases 3–8 Files
+
+- **`blood_analysis/parameters.json`**: Canonical dictionary of 13 lab parameters, synonyms, units, plausible bounds, and ADA/KDIGO/NCEP citations.
+- **`blood_analysis/units.py`**: Bidirectional AMA/IFCC clinical chemistry unit conversions (`mg/dL` <-> `mmol/L`, creatinine `umol/L`, HbA1c `%` <-> `mmol/mol`).
+- **`blood_analysis/pdf_extractor.py`**: Digital PDF text/table extraction (`pdfplumber` + `PyMuPDF` fallback) and 300 DPI page rasterization with page-limit validation.
+- **`blood_analysis/ocr.py`**: OpenCV grayscale/denoise/deskew/adaptive-threshold preprocessing, Tesseract `image_to_data` box/confidence extraction, and row crop generation.
+- **`blood_analysis/parameter_extractor.py`**: Synonym and table/regex extractor with metadata parsing (`report_date`, `lab_name`, transient mismatch name) and plausibility checks.
+- **`blood_analysis/analyzer.py`**: Clinical threshold interpreter running exclusively on verified values with ADA, KDIGO, lab-range-first, and mandatory screening caveats.
+- **`blood_analysis/benchmark.py`**: Ground-truth extraction accuracy evaluator generating error CSVs and honest empty-folder summaries.
+- **`app/models/blood.py` & `app/services/blood.py`**: `BloodReport`/`BloodParameter` persistence, optional Fernet encryption at rest, mandatory verification flow, and HTML routes/templates.
+- **`screening/rules.yaml`, `screening/idrs.py` & `screening/engine.py`**: Declarative five-level triage rules, Mohan et al. (2005) IDRS, Asian BMI classification, and conflict/missing-data engine.
+- **`app/models/screening.py` & `app/services/screening.py`**: Immutable `ScreeningAssessment` snapshots bridging verified labs, retinal grades, and IDRS inputs.
+- **`gis/data/india_states_uts.json` & `maharashtra_sample.json`**: Official 28 States + 8 UTs reference file and sample Maharashtra district/PIN centroids.
+- **`gis/boundaries.py`, `osm_import.py`, `location_search.py`, `facility_search.py`, `routing.py`, `accessibility.py`**: Reference loader, Overpass importer, PIN/city/Nominatim search, PostGIS/Haversine nearby + bbox clustering + weighted recommendations, cached OSRM routing fallback, and district accessibility + `n < 10` suppression.
+- **`app/models/gis.py`, `app/gis/routes.py`, `app/templates/gis/*`**: GIS database tables, Leaflet + MarkerCluster map, facility detail page, and Chart.js accessibility analytics page.
+- **`app/models/clinical.py`, `app/services/clinical.py`, `app/services/trends.py`, `reports/pdf_generator.py`**: Appointments state machine, reminders, `DoctorObservation`, `PredictionFeedback`, owner-only trends (`>= 2` points, same-eye progression), and ReportLab+Matplotlib PDF generator.
+- **`chatbot/knowledge_base/*`, `rag.py`, `safety.py`, `assistant.py`, `evaluate_safety.py`, `app/models/chatbot.py`**: Curated cited markdown KB, FAISS/NumPy RAG retrieval, pre/post safety & PII filters (`112`, `14416`), provider-agnostic LLM with retrieval-only fallback, and 32-case evaluation suite.
+- **`Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `scripts/seed_demo_data.py`, `scripts/export_feedback.py`, `app/translations/*`**: Containerization with Tesseract, PostGIS + optional OSRM compose, CI lint/test/audit pipeline, synthetic demo seeder, curated feedback exporter, and `en`/`hi`/`mr` Babel catalogs.
+- **`README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/MODEL_CARD.md`, `docs/FINAL_REPORT_DRAFT.md`, `docs/VIVA_PRESENTATION_AND_DEMO.md`**: Full setup guide, Mermaid architecture/ER diagrams, API docs, model card, 21-chapter report draft, and 14-slide/10-minute viva guide.

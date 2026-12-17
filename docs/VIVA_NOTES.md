@@ -63,3 +63,37 @@
 
 10. **Q: How are uploaded patient retinal images secured against metadata leaks and unauthorized access?**  
     **A:** `process_retinal_upload()` validates file extensions and magic bytes, strips all EXIF metadata by decoding and re-encoding clean PNGs, stores files under random UUID names inside `instance/uploads/` (outside `static/`), and serves them only through `@role_required` / `@consent_required` Flask endpoints.
+
+---
+
+# Viva Examination Notes — Phases 3–8
+
+1. **Q (Phase 3): Why does blood analysis require a mandatory verification step before showing results?**  
+   **A:** OCR and PDF table extraction can misread decimals or units. `blood_verify` displays each extracted number next to the cropped report image, highlights low-confidence (`< 70%`) or implausible values, preserves `extracted_value`, and runs `analyzer.py` strictly on `verified_value`.
+
+2. **Q (Phase 3): How does `analyzer.py` interpret lipids vs HbA1c/glucose?**  
+   **A:** HbA1c, fasting glucose, and 2-hour 75 g OGTT use ADA Standards of Care thresholds; eGFR and urine ACR use KDIGO categories; lipids, creatinine, BUN, and hemoglobin prioritize the lab's own printed reference range first and use cited fallbacks only when missing.
+
+3. **Q (Phase 4): Is the five-level scale an official diabetes stage, and how are missing inputs handled?**  
+   **A:** No—both the UI and PDF explicitly state it is an application-specific screening priority scale, never a diagnosis or official staging system. Missing inputs are listed in `inputs_missing` and trigger `"Insufficient data"` or a `"provisional"` flag instead of silently defaulting to Level 1.
+
+4. **Q (Phase 4): How is the Indian Diabetes Risk Score (IDRS) computed?**  
+   **A:** `compute_idrs()` in `screening/idrs.py` implements the exact `0`–`100` Mohan et al. (JAPI 2005) scoring across age (`0/20/30`), sex-specific waist circumference (`0/10/20`), physical activity (`0/20/30`), and parental history (`0/10/20`), with High Risk `>= 60`.
+
+5. **Q (Phase 5): How do you prevent the India map from overloading the browser or fabricating hospital data?**  
+   **A:** `/api/gis/bbox` aggregates counts into 0.5-degree grid clusters at low zoom (`< 10`) and caps point queries (`<= 250`). Facilities come from OpenStreetMap tags (`osm_tag`) or explicit name heuristics (`name_inferred`), marked `"unverified - community data"`, with phone/website left `None` unless present in OSM.
+
+6. **Q (Phase 5): What happens if the OSRM routing server is unreachable, and how is patient privacy protected in heatmaps?**  
+   **A:** `get_route_info()` in `gis/routing.py` falls back cleanly to Haversine straight-line distance and labels `distance_mode = "straight_line_fallback"`. District screening aggregates in `gis/accessibility.py` suppress any district with `n < 10` and never expose names or addresses.
+
+7. **Q (Phase 6): How do you prevent misleading trends or mixing eyes on the patient dashboard?**  
+   **A:** `build_patient_trends()` sets `show_trend_line = False` when fewer than `2` verified readings exist, adds a natural test variation note, and compares retinal grade progression strictly between consecutive scans of the same eye (`left` vs `right`).
+
+8. **Q (Phase 6): How are doctor observations and feedback kept separate from AI predictions?**  
+   **A:** Doctor notes live in `doctor_observations` (`Doctor-confirmed`) and appear in a separate section of the ReportLab PDF (`"Not reviewed by a doctor"` if none). Corrections in `prediction_feedback` are never auto-retrained; `scripts/export_feedback.py` exports only manually curated rows.
+
+9. **Q (Phase 7): How does the chatbot resist prompt injection and handle emergencies?**  
+   **A:** `chatbot/safety.py` runs `pre_check_user_query()` (routing emergencies to `112`, crisis/self-harm to Tele-MANAS `14416`, and refusing dosage/diagnosis queries), strips instruction-like lines inside retrieved KB chunks (`strip_prompt_injection_lines`), strips PHI before external LLM calls (`strip_identifiers`), and re-checks the final output (`post_check_assistant_reply`), achieving `32/32` (`100%`) on `evaluate_safety.py`.
+
+10. **Q (Phase 8): How does account deletion align with DPDP data-erasure principles?**  
+    **A:** `POST /patient/privacy/delete-account` deletes all private retinal images, Grad-CAM maps, blood report files, and verification crops from `instance/uploads/` on disk before deleting the cascading user record and logging an anonymized `privacy.account_erased` event.
