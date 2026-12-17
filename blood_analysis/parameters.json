@@ -1,0 +1,201 @@
+{
+  "citations": {
+    "glycemic": "American Diabetes Association (ADA) Standards of Care in Diabetes (2024/2025): HbA1c, FPG, 2-hr 75g OGTT, and RPG thresholds.",
+    "kidney": "KDIGO 2024 Clinical Practice Guideline for CKD: eGFR (G1-G5) and Urine ACR (A1-A3) categories.",
+    "lipids_fallback": "NCEP ATP III / ACC-AHA adult lipid reference thresholds (fallback used only when lab reference range is absent).",
+    "cbc_fallback": "WHO adult hemoglobin reference lower limits (13.0 g/dL male, 12.0 g/dL female; generic fallback 12.0 g/dL when sex/lab range absent)."
+  },
+  "parameters": {
+    "hba1c": {
+      "display_name": "HbA1c (Glycated Hemoglobin)",
+      "canonical_unit": "%",
+      "accepted_units": ["%", "mmol/mol"],
+      "plausible_range": [3.0, 20.0],
+      "synonyms": [
+        "hba1c",
+        "hb a1c",
+        "hemoglobin a1c",
+        "haemoglobin a1c",
+        "glycosylated hemoglobin",
+        "glycosylated haemoglobin",
+        "glycated hemoglobin",
+        "glycated haemoglobin",
+        "glycated hb",
+        "a1c"
+      ]
+    },
+    "fasting_glucose": {
+      "display_name": "Fasting Plasma Glucose (FPG / FBS)",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [20.0, 800.0],
+      "synonyms": [
+        "fasting plasma glucose",
+        "fasting blood sugar",
+        "fasting blood glucose",
+        "glucose fasting",
+        "blood glucose fasting",
+        "fasting glucose",
+        "fpg",
+        "fbs"
+      ]
+    },
+    "postprandial_glucose": {
+      "display_name": "Postprandial / 2-Hr Glucose (PPBS / OGTT)",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [20.0, 900.0],
+      "synonyms": [
+        "postprandial blood sugar",
+        "postprandial glucose",
+        "post prandial blood sugar",
+        "post prandial glucose",
+        "glucose post prandial",
+        "glucose pp",
+        "ppbs",
+        "pp blood sugar",
+        "2-hour ogtt",
+        "2 hour ogtt",
+        "ogtt 2 hr",
+        "ogtt 2hr"
+      ]
+    },
+    "random_glucose": {
+      "display_name": "Random Blood Glucose (RBS)",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [20.0, 1000.0],
+      "synonyms": [
+        "random blood sugar",
+        "random plasma glucose",
+        "random blood glucose",
+        "random glucose",
+        "glucose random",
+        "rbs"
+      ]
+    },
+    "total_cholesterol": {
+      "display_name": "Total Cholesterol",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [40.0, 1000.0],
+      "fallback_normal_max": 200.0,
+      "fallback_borderline_max": 239.0,
+      "synonyms": [
+        "total cholesterol",
+        "serum cholesterol",
+        "cholesterol total",
+        "cholesterol, total"
+      ]
+    },
+    "hdl_cholesterol": {
+      "display_name": "HDL Cholesterol",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [5.0, 200.0],
+      "fallback_normal_min": 40.0,
+      "synonyms": [
+        "hdl cholesterol",
+        "hdl-c",
+        "high density lipoprotein",
+        "cholesterol hdl",
+        "hdl"
+      ]
+    },
+    "ldl_cholesterol": {
+      "display_name": "LDL Cholesterol",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [10.0, 600.0],
+      "fallback_normal_max": 100.0,
+      "fallback_borderline_max": 159.0,
+      "synonyms": [
+        "ldl cholesterol",
+        "ldl-c",
+        "low density lipoprotein",
+        "cholesterol ldl",
+        "ldl"
+      ]
+    },
+    "triglycerides": {
+      "display_name": "Triglycerides",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "mmol/L"],
+      "plausible_range": [15.0, 3000.0],
+      "fallback_normal_max": 150.0,
+      "fallback_borderline_max": 199.0,
+      "synonyms": [
+        "serum triglycerides",
+        "triglycerides",
+        "triglyceride",
+        "tgl",
+        "tg"
+      ]
+    },
+    "serum_creatinine": {
+      "display_name": "Serum Creatinine",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL", "umol/L", "µmol/L"],
+      "plausible_range": [0.1, 25.0],
+      "fallback_range": [0.6, 1.3],
+      "synonyms": [
+        "serum creatinine",
+        "s. creatinine",
+        "creatinine serum",
+        "creatinine"
+      ]
+    },
+    "egfr": {
+      "display_name": "Estimated GFR (eGFR)",
+      "canonical_unit": "mL/min/1.73m2",
+      "accepted_units": ["mL/min/1.73m2", "mL/min/1.73 m2", "mL/min"],
+      "plausible_range": [2.0, 200.0],
+      "synonyms": [
+        "estimated gfr",
+        "egfr",
+        "e-gfr",
+        "gfr"
+      ]
+    },
+    "bun": {
+      "display_name": "Blood Urea Nitrogen (BUN) / Urea",
+      "canonical_unit": "mg/dL",
+      "accepted_units": ["mg/dL"],
+      "plausible_range": [1.0, 250.0],
+      "fallback_range": [7.0, 20.0],
+      "synonyms": [
+        "blood urea nitrogen",
+        "bun",
+        "blood urea",
+        "serum urea"
+      ]
+    },
+    "hemoglobin": {
+      "display_name": "Hemoglobin (Hb)",
+      "canonical_unit": "g/dL",
+      "accepted_units": ["g/dL", "gm/dL"],
+      "plausible_range": [2.0, 25.0],
+      "fallback_range": [12.0, 17.5],
+      "synonyms": [
+        "hemoglobin",
+        "haemoglobin",
+        "hgb",
+        "hb"
+      ]
+    },
+    "urine_acr": {
+      "display_name": "Urine Albumin-to-Creatinine Ratio (ACR)",
+      "canonical_unit": "mg/g",
+      "accepted_units": ["mg/g"],
+      "plausible_range": [0.1, 10000.0],
+      "synonyms": [
+        "urine albumin creatinine ratio",
+        "urine albumin/creatinine ratio",
+        "microalbumin/creatinine ratio",
+        "urine acr",
+        "acr",
+        "urine albumin"
+      ]
+    }
+  }
+}

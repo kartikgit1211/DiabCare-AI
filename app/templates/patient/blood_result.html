@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Blood Report Analysis") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Blood Report Screening Analysis") }}</h1>
+    <p class="text-muted small mb-0">
+      {{ _("Verified on:") }} {{ report.verified_at.strftime("%Y-%m-%d %H:%M UTC") if report.verified_at else "-" }}
+      {% if report.lab_name %} &bull; {{ report.lab_name }}{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('patient.blood_verify', report_id=report.id) }}" class="btn btn-sm btn-dc-outline">
+      {{ _("Edit Verified Values") }}
+    </a>
+    <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+      {{ _("Dashboard") }}
+    </a>
+  </div>
+</div>
+
+<div class="dc-card mb-4">
+  <h2 class="h5 fw-bold mb-3">{{ _("Verified Parameters & Screening Indicators") }}</h2>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead>
+        <tr>
+          <th>{{ _("Parameter") }}</th>
+          <th>{{ _("Verified Value") }}</th>
+          <th>{{ _("Lab Ref. Range") }}</th>
+          <th>{{ _("Status") }}</th>
+          <th>{{ _("Interpretation & Source") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in report.parameters %}
+          <tr>
+            <td><strong>{{ p.display_name }}</strong></td>
+            <td>{{ p.verified_value if p.verified_value is not none else "-" }} {{ p.unit }}</td>
+            <td>{{ p.reference_range or _("Fallback threshold") }}</td>
+            <td>
+              {% if p.interpretation_status == 'normal' %}
+                <span class="dc-status-chip dc-status-ok">
+                  <i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ _("Normal") }}
+                </span>
+              {% elif p.interpretation_status == 'borderline' %}
+                <span class="dc-status-chip dc-status-warn">
+                  <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ _("Borderline") }}
+                </span>
+              {% elif p.interpretation_status == 'abnormal' %}
+                <span class="dc-status-chip dc-status-alert">
+                  <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ _("Abnormal") }}
+                </span>
+              {% else %}
+                <span class="dc-status-chip dc-status-info">
+                  <i class="bi bi-question-circle" aria-hidden="true"></i> {{ _("Insufficient") }}
+                </span>
+              {% endif %}
+            </td>
+            <td>
+              {{ p.interpretation_text }}
+              {% if p.citation %}
+                <div class="text-muted mt-1"><em>{{ _("Source:") }} {{ p.citation }}</em></div>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="dc-card mb-3">
+  <h2 class="h6 fw-bold mb-2">{{ _("Important Clinical & Screening Notes") }}</h2>
+  <ul class="small mb-0">
+    {% for note in analysis.get("clinical_notes", []) %}
+      <li>{{ note }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

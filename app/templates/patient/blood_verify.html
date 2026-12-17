@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Verify Extracted Blood Values") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ _("Verify Extracted Lab Values") }}</h1>
+    <p class="text-muted small mb-0">
+      {{ _("File:") }} <strong>{{ report.original_filename }}</strong>
+      {% if report.lab_name %} &bull; {{ report.lab_name }}{% endif %}
+      {% if report.report_date_str %} &bull; {{ _("Date:") }} {{ report.report_date_str }}{% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">{{ _("Dashboard") }}</a>
+</div>
+
+{% if report.name_mismatch_warning %}
+  <div class="alert alert-warning small">
+    <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+    {{ _("Name mismatch notice: the patient name printed on the report appears different from your account name. Confirm this is your report before saving.") }}
+  </div>
+{% endif %}
+
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+  <div class="dc-card mb-4">
+    <h2 class="h5 fw-bold mb-2">{{ _("Extracted Parameters (Highlighted Rows Need Extra Care)") }}</h2>
+    <p class="small text-muted mb-3">
+      {{ _("Analysis runs ONLY on your verified values below. Low-confidence (below 70 percent) or implausible fields are highlighted.") }}
+    </p>
+
+    {% if report.parameters %}
+      <div class="table-responsive">
+        <table class="table align-middle small">
+          <thead>
+            <tr>
+              <th>{{ _("Parameter") }}</th>
+              <th>{{ _("Report Crop") }}</th>
+              <th>{{ _("Extracted") }}</th>
+              <th>{{ _("Verified Value") }}</th>
+              <th>{{ _("Unit") }}</th>
+              <th>{{ _("Lab Ref. Range") }}</th>
+              <th>{{ _("2h 75g OGTT?") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in report.parameters %}
+              {% set needs_care = (not p.plausible) or (p.source_confidence is not none and p.source_confidence < 70) %}
+              <tr class="{% if needs_care %}table-warning{% endif %}">
+                <td>
+                  <strong>{{ p.display_name }}</strong><br />
+                  <span class="text-muted">
+                    {{ p.source | upper }} ({{ "%.0f%%" | format(p.source_confidence or 0) }})
+                    {% if not p.plausible %} &bull; <strong class="text-danger">{{ _("Implausible") }}</strong>{% endif %}
+                  </span>
+                </td>
+                <td>
+                  {% if p.crop_path %}
+                    <img
+                      src="{{ url_for('patient.blood_crop_file', param_id=p.id) }}"
+                      alt="{{ _('Cropped report snippet for %(name)s', name=p.display_name) }}"
+                      class="img-fluid rounded border"
+                      style="max-height: 72px; max-width: 240px;"
+                    />
+                  {% else %}
+                    <span class="text-muted">{{ _("No crop") }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ p.extracted_value }}</td>
+                <td>
+                  <input
+                    type="number"
+                    step="any"
+                    name="val_{{ p.id }}"
+                    value="{{ p.verified_value if p.verified_value is not none else p.extracted_value }}"
+                    class="form-control form-control-sm"
+                    style="min-width: 95px;"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="unit_{{ p.id }}"
+                    value="{{ p.unit }}"
+                    class="form-control form-control-sm"
+                    style="min-width: 90px;"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    name="ref_{{ p.id }}"
+                    value="{{ p.reference_range or '' }}"
+                    class="form-control form-control-sm"
+                    placeholder="e.g. 70-100"
+                  />
+                </td>
+                <td class="text-center">
+                  {% if p.param_key == 'postprandial_glucose' %}
+                    <input type="checkbox" name="ogtt_{{ p.id }}" class="form-check-input" {% if p.is_ogtt_2hr %}checked{% endif %} />
+                  {% else %}
+                    <span class="text-muted">&mdash;</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted small">{{ _("No parameters were auto-extracted. Add values manually below.") }}</p>
+    {% endif %}
+  </div>
+
+  <div class="dc-card mb-4">
+    <h2 class="h6 fw-bold mb-3">{{ _("Add a Missing Parameter (Optional)") }}</h2>
+    <div class="row g-2 align-items-end small">
+      <div class="col-md-4">
+        <label class="form-label" for="new_param_key">{{ _("Parameter") }}</label>
+        <select name="new_param_key" id="new_param_key" class="form-select form-select-sm">
+          <option value="">{{ _("-- Select parameter --") }}</option>
+          {% for key, meta in catalog_params.items() %}
+            <option value="{{ key }}">{{ meta.display_name }} ({{ meta.canonical_unit }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="new_param_value">{{ _("Value") }}</label>
+        <input type="number" step="any" name="new_param_value" id="new_param_value" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="new_param_unit">{{ _("Unit") }}</label>
+        <input type="text" name="new_param_unit" id="new_param_unit" class="form-control form-control-sm" placeholder="auto" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="new_param_ref">{{ _("Ref. Range") }}</label>
+        <input type="text" name="new_param_ref" id="new_param_ref" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-2">
+        <div class="form-check">
+          <input type="checkbox" name="new_param_ogtt" id="new_param_ogtt" class="form-check-input" />
+          <label class="form-check-label" for="new_param_ogtt">{{ _("2h OGTT") }}</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2">
+    <button type="submit" class="btn btn-dc-primary">
+      <i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ _("Confirm Values & Run Screening Analysis") }}
+    </button>
+  </div>
+</form>
+{% endblock %}

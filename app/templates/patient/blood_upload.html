@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Blood Report Upload") }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="dc-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 fw-bold mb-0">{{ _("Upload Blood / Urine Lab Report") }}</h1>
+        <a href="{{ url_for('patient.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+          {{ _("Back to Dashboard") }}
+        </a>
+      </div>
+
+      <div class="alert alert-info small">
+        <i class="bi bi-check2-square me-1" aria-hidden="true"></i>
+        {{ _("After extraction, you will verify every value side-by-side with the original report crop before any screening analysis runs.") }}
+      </div>
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.report.label(class="form-label fw-semibold") }}
+          {{ form.report(class="form-control", accept=".pdf,.jpg,.jpeg,.png", required=True) }}
+          {% for error in form.report.errors %}
+            <div class="text-danger small mt-1">{{ error }}</div>
+          {% endfor %}
+        </div>
+        <div class="d-grid">
+          {{ form.submit(class="btn btn-dc-primary") }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

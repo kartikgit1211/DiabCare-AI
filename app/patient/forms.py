@@ -57,3 +57,19 @@ class RetinalUploadForm(FlaskForm):
         validators=[Optional()],
     )
     submit = SubmitField(_l("Run Retinal Screening"))
+
+
+class BloodReportUploadForm(FlaskForm):
+    """Form for uploading a PDF, JPG, or PNG blood laboratory report."""
+
+    report = FileField(
+        _l("Blood Report File (PDF, JPG, or PNG; max 12 MB, 10 pages)"),
+        validators=[
+            FileRequired(message=_l("Please choose a blood report file.")),
+            FileAllowed(
+                ["pdf", "jpg", "jpeg", "png"],
+                message=_l("Only PDF, JPG, or PNG files are allowed."),
+            ),
+        ],
+    )
+    submit = SubmitField(_l("Extract Report Values"))
