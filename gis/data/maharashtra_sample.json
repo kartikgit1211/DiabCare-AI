@@ -1,0 +1,13 @@
+{
+  "state": "Maharashtra",
+  "districts": [
+    {"name": "Pune", "lat": 18.5204, "lon": 73.8567, "pincode": "411001"},
+    {"name": "Mumbai", "lat": 19.0760, "lon": 72.8777, "pincode": "400001"},
+    {"name": "Nagpur", "lat": 21.1458, "lon": 79.0882, "pincode": "440001"},
+    {"name": "Nashik", "lat": 19.9975, "lon": 73.7898, "pincode": "422001"},
+    {"name": "Chhatrapati Sambhajinagar", "lat": 19.8762, "lon": 75.3433, "pincode": "431001"},
+    {"name": "Kolhapur", "lat": 16.7050, "lon": 74.2433, "pincode": "416001"},
+    {"name": "Solapur", "lat": 17.6599, "lon": 75.9064, "pincode": "413001"},
+    {"name": "Gadchiroli", "lat": 20.1809, "lon": 80.0015, "pincode": "442605"}
+  ]
+}
